@@ -71,6 +71,11 @@ label.f{display:flex;gap:12px;align-items:center;justify-content:space-between;p
 select,input[type=search]{min-height:46px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 input[type=search]{width:100%}input[type=checkbox]{width:24px;height:24px;accent-color:var(--red);flex:none}
 .book>details{margin:0}.book>details>summary .es{font-size:20px;color:var(--word)}.book>details>summary span:nth-child(2){color:var(--mute);font-size:14px;flex:1}.book>details>summary::after{display:none}
+button.spk{flex:none;display:inline-grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:50%;background:none;color:var(--word);vertical-align:middle}.spk svg{width:24px;height:24px}.spk.on{background:var(--sun);color:#2a1a14}
+@media(max-width:480px){.forms.long{grid-template-columns:1fr}}
+button.fm{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;background:none;color:inherit;text-align:left;font-weight:400}.fm svg{width:18px;height:18px;flex:none;color:var(--mute)}.fm.on svg{color:var(--word)}
+.say{display:flex;align-items:center;gap:4px}.big+.spk,.big+.tag+.spk{justify-self:center;margin:6px auto}.ex{display:flex;gap:4px;align-items:flex-start;justify-content:space-between}.ex .spk{margin-top:-8px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;z-index:5}
 #paste{width:100%;min-height:96px;font:16px/1.4 Inter,sans-serif;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
 .tip{background:var(--sun);color:#2a1a14;border-radius:12px;padding:12px 16px;margin:0 0 20px}
 .book .body{padding-bottom:16px}
@@ -78,6 +83,7 @@ input[type=search]{width:100%}input[type=checkbox]{width:24px;height:24px;accent
 <header><div><b id="ttl">Spanish word trainer</b><button class="txt" id="undo" hidden>Undo</button><button class="txt" id="home" hidden>Home</button></div></header>
 <div id="hero" class="hero"><div class="in"><h1 id="h">Opening…</h1><ul class="plan" id="plan"></ul><button class="go" id="go" disabled>Start today’s words</button></div></div>
 <main id="app"><p id="load">Loading 2000 words…</p></main>
+<div id="toast" role="status" hidden></div>
 <p class="note" id="sync" style="text-align:center;padding:0 16px 20px" aria-live="polite"></p>
 <script>
 {
@@ -91,7 +97,7 @@ const BOTH=new Set('artista,periodista,estudiante,testigo,cliente,agente,policí
 // Verbs normally used only with él / ellos subjects.
 const THIRD=new Set('ocurrir,suceder,doler,gustar,encantar,importar,consistir,surgir,soler,resultar,bastar,significar,interesar,constituir,valer,costar'.split(','));
 let offline=false,W=[],by={},ready=false,view='home',ses=null,last=null;
-const D0={perDay:20,lang:'en',cap:100,vos:true};
+const D0={perDay:20,lang:'en',cap:100,vos:true,voice:'es-ES',rate:1,auto:false};
 const day=(d=new Date())=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 /* ---------- saving: this device only ---------- */
 const LS='es-srs-offline-1',fresh0=()=>({w:{},s:{},log:{}});const st=fresh0();
@@ -109,7 +115,7 @@ function parseBackup(t){
   const d=JSON.parse(t);if(d?.app!=='spanish-word-trainer'||typeof d.w!=='object'||!d.w)throw 0;const o=fresh0();
   for(const k in d.w){const v=d.w[k];if(by[k]&&Array.isArray(v)&&v.length===5&&v.every(Number.isFinite))o.w[k]=v}
   for(const k of['perDay','cap'])if(Number.isFinite(d.s?.[k]))o.s[k]=d.s[k];
-  if(['en','both','zh'].includes(d.s?.lang))o.s.lang=d.s.lang;if(typeof d.s?.vos==='boolean')o.s.vos=d.s.vos;
+  if(['en','both','zh'].includes(d.s?.lang))o.s.lang=d.s.lang;if(typeof d.s?.vos==='boolean')o.s.vos=d.s.vos;if(['es-ES','es-MX'].includes(d.s?.voice))o.s.voice=d.s.voice;if([1,.7].includes(d.s?.rate))o.s.rate=d.s.rate;if(typeof d.s?.auto==='boolean')o.s.auto=d.s.auto;
   for(const k in d.log||{})if(/^\d+$/.test(k)&&d.log[k]&&typeof d.log[k]==='object'){o.log[k]={};for(const j of['n','r','q','ok','of'])if(Number.isFinite(d.log[k][j]))o.log[k][j]=d.log[k][j]}
   return o;
 }
@@ -146,11 +152,39 @@ const mean=(w,q)=>`<p class="mean">${esc(set('lang')==='zh'?zh(w,q):en(w,q))}</p
 const line=(w,q)=>set('lang')==='zh'?zh(w,q):en(w,q);
 function forms(w,open){
   if(!w.f)return'';const h=new Set(w.h||[]);
-  return `<details${open?' open':''}><summary>${w.l==='v'?'Present tense':w.l==='n'?'Singular and plural':w.l==='g'?'Masculine and feminine':'Gender and plural forms'}${w.h?'<span class="irr">Irregular</span>':''}</summary><div class="forms" lang="es">${w.f.map((f,k)=>`<div><small>${LAB[w.l][k]}</small><span class="es${h.has(k)?' h':''}">${esc(f)}</span></div>`).join('')}</div>${w.h?'<p class="note">Underlined forms are irregular.</p>':''}</details>`;
+  return `<details${open?' open':''}><summary>${w.l==='v'?'Present tense':w.l==='n'?'Singular and plural':w.l==='g'?'Masculine and feminine':'Gender and plural forms'}${w.h?'<span class="irr">Irregular</span>':''}</summary><div lang="es" class="forms${w.f.some(f=>f.length>11)?' long':''}">${w.f.map((f,k)=>`<div><small>${LAB[w.l][k]}</small><button type="button" class="fm" data-say="${esc(f)}" aria-label="Listen to ${esc(f)}"><span class="es${h.has(k)?' h':''}">${esc(f)}</span>${ICON}</button></div>`).join('')}</div><div class="say">${spk(formsAloud(w),'Listen to all forms')}<span class="note">Hear all forms</span></div>${w.h?'<p class="note">Underlined forms are irregular.</p>':''}</details>`;
 }
-const body=(w,open)=>forms(w,open)+(w.u?`<div class="sec"><h3>Usage</h3>${w.u.split(' / ').map(u=>`<p>${esc(u)}</p>`).join('')}</div>`:'')+(w.x?`<div class="sec"><h3>Examples</h3>${w.x.map(([a,b])=>`<p><span class="es" lang="es">${esc(a)}</span>${esc(b)}</p>`).join('')}</div>`:'<p class="note">Usage and examples for this word are still being added.</p>');
+const body=(w,open)=>forms(w,open)+(w.u?`<div class="sec"><h3>Usage</h3>${w.u.split(' / ').map(u=>`<p>${esc(u)}</p>`).join('')}</div>`:'')+(w.x?`<div class="sec"><h3>Examples</h3>${w.x.map(([a,b])=>`<div class="ex"><p><span class="es" lang="es">${esc(a)}</span>${esc(b)}</p>${spk(a,'Listen to the example')}</div>`).join('')}</div>`:'<p class="note">Usage and examples for this word are still being added.</p>');
+/* ---------- pronunciation: the device's own Spanish voice, so it also works offline ---------- */
+const S=self.speechSynthesis;let voices=[],utt=null,spoken=0,cloud=null,toastT=0;
+const loadVoices=()=>{try{voices=S?S.getVoices():[]}catch{}};loadVoices();S?.addEventListener?.('voiceschanged',loadVoices);
+const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true},6000)};
+const ODD=/eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i; // novelty voices on Apple devices
+function voice(){
+  const want=set('voice'),tag=v=>v.lang.replace('_','-'),near=want==='es-MX'?['es-MX','es-US','es-419']:['es-ES'];
+  const score=v=>(near.includes(tag(v))?8-near.indexOf(tag(v)):0)-(ODD.test(v.name)?10:0)+(v.localService?1:0)+(/enhanced|premium|natural/i.test(v.name)?1:0);
+  return voices.filter(v=>/^es\b/i.test(tag(v))&&(v.localService||navigator.onLine)).sort((a,b)=>score(b)-score(a))[0]||null;
+}
+const lit=b=>{document.querySelectorAll('.on[data-say]').forEach(x=>x.classList.remove('on'));b?.classList.add('on')};
+function speak(text,b){
+  const n=++spoken,off=()=>{if(n===spoken)lit()};loadVoices();const v=voice();
+  if(S&&(v||!voices.length)){
+    const go=()=>{if(n!==spoken)return;utt=new SpeechSynthesisUtterance(text);utt.lang=v?v.lang:set('voice');if(v)utt.voice=v;utt.rate=set('rate');utt.onend=off;
+      utt.onerror=e=>{off();if(!['canceled','interrupted','not-allowed'].includes(e.error))toast('The Spanish voice could not play. Try again in a moment.')};S.speak(utt)};
+    lit(b);if(S.speaking||S.pending){S.cancel();setTimeout(go,60)}else go();return;
+  }
+  if(cloud){lit(b);cloud.speak(text,{language:'es',rate:set('rate')<1?.7:1}).then(off,e=>{off();if(e?.code!=='viewer_stopped'&&n===spoken)toast('The voice could not play. Try again in a moment.')});return}
+  toast('This device has no Spanish voice. Add one in its text-to-speech settings, then reopen this page.');
+}
+const hush=()=>{spoken++;S?.cancel();cloud?.stop?.();lit()};
+const ICON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
+const spk=(t,l='Listen')=>`<button type="button" class="spk" data-say="${esc(t)}" aria-label="${esc(l)}">${ICON}</button>`;
+const aloud=w=>w.s.replace(/ \/ /g,', ');
+const WHO=['yo','tú','él','nosotros','vosotros','ellos'];
+const formsAloud=w=>w.f.map((f,k)=>w.l==='v'?WHO[k]+' '+f:f).join(', ');
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-say]');if(!b)return;b.classList.contains('on')?hush():speak(b.dataset.say,b)});
 /* ---------- home ---------- */
-function show(v,t){view=v;$('hero').hidden=v!=='home';$('home').hidden=v==='home';$('undo').hidden=!(v==='study'&&last);$('ttl').textContent=t||'Spanish word trainer';if(v!=='home')scrollTo(0,0)}
+function show(v,t){hush();view=v;$('hero').hidden=v!=='home';$('home').hidden=v==='home';$('undo').hidden=!(v==='study'&&last);$('ttl').textContent=t||'Spanish word trainer';if(v!=='home')scrollTo(0,0)}
 function streak(){let t=day(),n=0;const on=d=>{const l=st.log[d];return l&&(l.n||l.r||l.q)};if(!on(t))t--;while(on(t)){n++;t--}return n}
 function pool(){const t=day();return W.filter(w=>{const s=get(w.i);return s&&s[0]!==KNOWN&&s[4]===t}).map(w=>w.i)}
 function home(){
@@ -174,7 +208,8 @@ function study(){ses={q:[...due(),...fresh()]};ses.n=ses.q.length;last=null;card
 function card(){
   if(!ses.q.length)return daily();
   const w=by[ses.q[0]],isNew=!get(w.i);show('study',`${isNew?'New word':'Review'}, ${ses.q.length} left`);
-  A.innerHTML=`<div class="bar"><i style="width:${(1-ses.q.length/Math.max(ses.n,ses.q.length))*100}%"></i></div><div class="card"><div class="grow"><p class="big es" lang="es">${esc(w.s)}</p><p class="tag">${T[w.t]}, no. ${w.i} by frequency</p></div><div id="back"></div></div><div class="row" id="act"><button id="flip">Show meaning</button>${isNew?'<button class="line" id="known">I know this, skip</button>':''}</div>`;
+  A.innerHTML=`<div class="bar"><i style="width:${(1-ses.q.length/Math.max(ses.n,ses.q.length))*100}%"></i></div><div class="card"><div class="grow"><p class="big es" lang="es">${esc(w.s)}</p><p class="tag">${T[w.t]}, no. ${w.i} by frequency</p>${spk(aloud(w),'Listen to the word')}</div><div id="back"></div></div><div class="row" id="act"><button id="flip">Show meaning</button>${isNew?'<button class="line" id="known">I know this, skip</button>':''}</div>`;
+  if(set('auto'))speak(aloud(w));
   $('flip').onclick=()=>{
     $('back').innerHTML=mean(w)+body(w);
     $('act').outerHTML=`<div class="grade"><button class="bad" data-g="0">Forgot<small>again today</small></button><button class="mid" data-g="1">Unsure<small>${inDays(nextGap(w.i,0))}</small></button><button data-g="2">Got it<small>${inDays(nextGap(w.i,1))}</small></button></div>`;
@@ -226,7 +261,7 @@ function ask(){
   const big=s=>`<p class="big es" lang="es">${esc(s)}</p>`;
   if(q.k==='art'||q.k==='mean'||q.k==='word'){
     const o=q.k==='art'?['el','la']:q.o;
-    A.innerHTML=c(q.k==='art'?'Is it el or la?':q.k==='mean'?'Choose the meaning':'Choose the Spanish word',q.k==='word'?mean(w,1):big(q.k==='art'?w.s.slice(3):w.s))+`<div class="opts${q.k==='art'?' two':''}">${o.map((x,j)=>`<button data-j="${j}">${q.k==='mean'?esc(line(x,1)):`<span class="es" lang="es">${esc(q.k==='art'?x:x.s)}</span>`}</button>`).join('')}</div><div id="fb"></div>`;
+    A.innerHTML=c(q.k==='art'?'Is it el or la?':q.k==='mean'?'Choose the meaning':'Choose the Spanish word',q.k==='word'?mean(w,1):big(q.k==='art'?w.s.slice(3):w.s)+spk(q.k==='art'?w.s.slice(3):aloud(w),'Listen to the word'))+`<div class="opts${q.k==='art'?' two':''}">${o.map((x,j)=>`<button data-j="${j}">${q.k==='mean'?esc(line(x,1)):`<span class="es" lang="es">${esc(q.k==='art'?x:x.s)}</span>`}</button>`).join('')}</div><div id="fb"></div>`;
     const right=q.k==='art'?o.indexOf(w.s.slice(0,2)):o.indexOf(w),bs=[...A.querySelectorAll('[data-j]')];
     bs.forEach((b,j)=>b.onclick=()=>{bs.forEach(x=>x.disabled=true);bs[right].classList.add('right');if(j!==right)b.classList.add('wrong');done(j===right,j===right?'Correct':'Not quite',w)});
     return;
@@ -248,7 +283,8 @@ function ask(){
 }
 function done(ok,t,w,target){
   const q=ses.q.shift();if(ok){if(!q.again)ses.ok++}else{if(!q.again){slip(w.i);ses.miss.push(w)}ses.q.push({...q,again:1,o:q.o&&mix(q.o)});ses.n=Math.max(ses.n,ses.q.length+1)}
-  $('fb').innerHTML=`<p class="msg ${ok?'good':'no'}" role="status">${esc(t)}</p><button id="nx" style="width:100%">Next</button><div class="card" style="min-height:0"><p class="big es" lang="es" style="font-size:34px">${esc(target||w.s)}</p>${target&&target!==w.s?`<p class="tag" lang="es">${esc(P[q.p])} + ${esc(w.s)}</p>`:''}${mean(w)}${body(w,q.k==='conj'&&!ok)}</div>`;
+  $('fb').innerHTML=`<p class="msg ${ok?'good':'no'}" role="status">${esc(t)}</p><button id="nx" style="width:100%">Next</button><div class="card" style="min-height:0"><p class="big es" lang="es" style="font-size:34px">${esc(target||w.s)}</p><div style="text-align:center">${spk(q.k==='conj'?WHO[q.p]+' '+target:aloud(w),'Listen to the answer')}</div>${target&&target!==w.s?`<p class="tag" lang="es">${esc(P[q.p])} + ${esc(w.s)}</p>`:''}${mean(w)}${body(w,q.k==='conj'&&!ok)}</div>`;
+  if(set('auto'))speak(q.k==='conj'?WHO[q.p]+' '+target:aloud(w));
   $('nx').onclick=ask;$('nx').focus({preventScroll:true});$('nx').scrollIntoView({block:'nearest'});
 }
 function result(){
@@ -269,14 +305,14 @@ function book(){
     $('bn').textContent=a.length?`${a.length} word${a.length===1?'':'s'}${a.length>100?'. Showing the first 100, search to narrow down':''}`:'No words match';
     $('bl').innerHTML=a.slice(0,100).map(w=>`<details data-i="${w.i}"><summary><span class="es" lang="es">${esc(w.s)}</span><span>${esc(line(w))}</span></summary></details>`).join('')};
   $('bl').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset?.i||!d.open||d.querySelector('.body'))return;const w=by[d.dataset.i];
-    const fill=()=>{d.querySelector('.body')?.remove();const s=get(w.i),K=s&&s[0]===KNOWN;d.insertAdjacentHTML('beforeend',`<div class="body">${mean(w)}<p class="tag">${T[w.t]}, ${stat(w)}</p>${body(w)}<button class="line m">${K?'Study this word again':'Mark as known'}</button></div>`);
+    const fill=()=>{d.querySelector('.body')?.remove();const s=get(w.i),K=s&&s[0]===KNOWN;d.insertAdjacentHTML('beforeend',`<div class="body">${mean(w)}<p class="tag">${T[w.t]}, ${stat(w)}</p><div style="text-align:center">${spk(aloud(w),'Listen to the word')}</div>${body(w)}<button class="line m">${K?'Study this word again':'Mark as known'}</button></div>`);
       d.querySelector('.m').onclick=()=>{save({w:{[w.i]:K?null:[KNOWN,0,0,0,0]}});fill()}};fill()},true);
   $('q').oninput=$('bf').onchange=draw;draw();
 }
 function settings(){
   show('set','Settings');const sel=(k,o)=>`<select id="s-${k}">${o.map(([v,t])=>`<option value="${v}"${String(set(k))===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
-  A.innerHTML=`<label class="f">New words a day${sel('perDay',[0,5,10,15,20,30,40,50].map(n=>[n,n||'Reviews only']))}</label><label class="f">Meanings${sel('lang',[['en','English'],['both','English and Chinese'],['zh','Chinese']])}</label><label class="f">Most reviews a day${sel('cap',[50,100,200,500].map(n=>[n,n]))}</label><label class="f">Ask vosotros forms in dictation (used in Spain)<input type="checkbox" id="s-vos"${set('vos')?' checked':''}></label><p class="note">Changes save right away. If you miss a few days, reviews over the daily limit move to the days after.</p><h2>When words come back</h2><p>Each time you choose Got it, the word waits longer: 1, 3, 7, 16, 35, then 90 days. Unsure halves the wait. Forgot brings it back the same day and restarts from 1 day.</p><p class="note">Word order comes from film and TV subtitles (<a href="https://github.com/hermitdave/FrequencyWords" style="color:inherit">FrequencyWords</a>, <a href="https://github.com/doozan/spanish_data" style="color:inherit">spanish_data</a>, CC BY-SA). Meanings, usage notes and examples were written by Claude and may contain a few mistakes.</p>`;
-  for(const k of['perDay','lang','cap'])$('s-'+k).onchange=e=>save({s:{[k]:k==='lang'?e.target.value:+e.target.value}});$('s-vos').onchange=e=>save({s:{vos:e.target.checked}});backupUI();
+  A.innerHTML=`<label class="f">New words a day${sel('perDay',[0,5,10,15,20,30,40,50].map(n=>[n,n||'Reviews only']))}</label><label class="f">Meanings${sel('lang',[['en','English'],['both','English and Chinese'],['zh','Chinese']])}</label><label class="f">Most reviews a day${sel('cap',[50,100,200,500].map(n=>[n,n]))}</label><label class="f">Accent${sel('voice',[['es-ES','Spain'],['es-MX','Latin America']])}</label><label class="f">Speaking speed${sel('rate',[[1,'Normal'],[.7,'Slow']])}</label><label class="f">Say words aloud automatically<input type="checkbox" id="s-auto"${set('auto')?' checked':''}></label><p>${spk('Hola, ¿qué tal?','Test the voice')} Test the voice</p><label class="f">Ask vosotros forms in dictation (used in Spain)<input type="checkbox" id="s-vos"${set('vos')?' checked':''}></label><p class="note">Changes save right away. If you miss a few days, reviews over the daily limit move to the days after.</p><h2>When words come back</h2><p>Each time you choose Got it, the word waits longer: 1, 3, 7, 16, 35, then 90 days. Unsure halves the wait. Forgot brings it back the same day and restarts from 1 day.</p><p class="note">Word order comes from film and TV subtitles (<a href="https://github.com/hermitdave/FrequencyWords" style="color:inherit">FrequencyWords</a>, <a href="https://github.com/doozan/spanish_data" style="color:inherit">spanish_data</a>, CC BY-SA). Meanings, usage notes and examples were written by Claude and may contain a few mistakes.</p>`;
+  for(const k of['perDay','lang','cap','voice','rate'])$('s-'+k).onchange=e=>save({s:{[k]:['lang','voice'].includes(k)?e.target.value:+e.target.value}});$('s-auto').onchange=e=>save({s:{auto:e.target.checked}});$('s-vos').onchange=e=>save({s:{vos:e.target.checked}});backupUI();
 }
 function backupUI(){
   A.insertAdjacentHTML('afterbegin',`<h2>Backup</h2><p>Your progress lives only on this device. Deleting the app or clearing website data in the phone’s settings erases it, so save a backup now and then.</p><div class="row"><button id="bk">Save backup</button><button class="line" id="cp">Copy backup</button><button class="line" id="rs">Restore</button></div><p class="msg" id="bm" role="status"></p><div id="rb" hidden><label for="file">Choose a backup file</label><p><input type="file" id="file" accept=".json,application/json,text/plain"></p><label for="paste">Or paste a copied backup</label><textarea id="paste" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea><button class="line" id="use">Check this backup</button><div id="cf"></div></div><h2>Study</h2>`);
