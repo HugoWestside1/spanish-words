@@ -162,24 +162,33 @@ function forms(w,open){
 const body=(w,open)=>forms(w,open)+(w.u?`<div class="sec"><h3>Usage</h3>${w.u.split(' / ').map(u=>`<p>${esc(u)}</p>`).join('')}</div>`:'')+(w.x?`<div class="sec"><h3>Examples</h3>${w.x.map(([a,b])=>`<div class="ex"><p><span class="es" lang="es">${esc(a)}</span>${esc(b)}</p>${spk(a,'Listen to the example')}</div>`).join('')}</div>`:'<p class="note">Usage and examples for this word are still being added.</p>');
 /* ---------- pronunciation: the device's own Spanish voice, so it also works offline ---------- */
 const S=self.speechSynthesis;let voices=[],utt=null,spoken=0,cloud=null,toastT=0;
-const loadVoices=()=>{try{voices=S?S.getVoices():[]}catch{}};loadVoices();S?.addEventListener?.('voiceschanged',loadVoices);
+const loadVoices=()=>{try{voices=S?S.getVoices():[]}catch{}};loadVoices();S?.addEventListener?.('voiceschanged',()=>{loadVoices();if(view==='set')fillVoices()});
+// The chosen voice belongs to this device: other devices have other voices.
+let pick='';try{pick=localStorage.getItem('es-voice')||''}catch{}
+const CLOUD='cloud:1';
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true},6000)};
 const ODD=/eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i; // novelty voices on Apple devices
 function voice(){
   const want=set('voice'),tag=v=>v.lang.replace('_','-'),near=want==='es-MX'?['es-MX','es-US','es-419']:['es-ES'];
-  const score=v=>(near.includes(tag(v))?8-near.indexOf(tag(v)):0)-(ODD.test(v.name)?10:0)+(v.localService?1:0)+(/enhanced|premium|natural/i.test(v.name)?1:0);
-  return voices.filter(v=>/^es\b/i.test(tag(v))&&(v.localService||navigator.onLine)).sort((a,b)=>score(b)-score(a))[0]||null;
+  const score=v=>(near.includes(tag(v))?8-near.indexOf(tag(v)):0)-(ODD.test(v.name)?10:0)+(v.localService?0:1)+(/enhanced|premium|natural|neural|siri/i.test(v.name)?3:0); // online voices usually sound better
+  const a=voices.filter(v=>/^es\b/i.test(tag(v))&&(v.localService||navigator.onLine));
+  return a.find(v=>v.voiceURI===pick)||a.sort((a,b)=>score(b)-score(a))[0]||null;
 }
 const lit=b=>{document.querySelectorAll('.on[data-say]').forEach(x=>x.classList.remove('on'));b?.classList.add('on')};
 function speak(text,b){
   const n=++spoken,off=()=>{if(n===spoken)lit()};loadVoices();const v=voice();
-  if(S&&(v||!voices.length)){
+  if(!(pick===CLOUD&&cloud&&navigator.onLine)&&S&&(v||!voices.length)){
     const go=()=>{if(n!==spoken)return;utt=new SpeechSynthesisUtterance(text);utt.lang=v?v.lang:set('voice');if(v)utt.voice=v;utt.rate=set('rate');utt.onend=off;
       utt.onerror=e=>{off();if(!['canceled','interrupted','not-allowed'].includes(e.error))toast('The Spanish voice could not play. Try again in a moment.')};S.speak(utt)};
     lit(b);if(S.speaking||S.pending){S.cancel();setTimeout(go,60)}else go();return;
   }
   if(cloud){lit(b);cloud.speak(text,{language:'es',rate:set('rate')<1?.7:1}).then(off,e=>{off();if(e?.code!=='viewer_stopped'&&n===spoken)toast('The voice could not play. Try again in a moment.')});return}
   toast('This device has no Spanish voice. Add one in its text-to-speech settings, then reopen this page.');
+}
+function fillVoices(){
+  const e=$('s-pick');if(!e)return;const now=voice(),a=voices.filter(v=>/^es\b/i.test(v.lang));
+  e.innerHTML=`<option value="">Automatic${now&&!pick?` (${esc(now.name)})`:''}</option>`+a.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}${v.localService?'':', needs internet'}</option>`).join('');
+  e.value=pick;if(e.selectedIndex<0)e.value='';
 }
 const hush=()=>{spoken++;S?.cancel();cloud?.stop?.();lit()};
 const ICON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
@@ -349,8 +358,8 @@ function book(mine){
 }
 function settings(){
   show('set','Settings');const sel=(k,o)=>`<select id="s-${k}">${o.map(([v,t])=>`<option value="${v}"${String(set(k))===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
-  A.innerHTML=`<label class="f">New words a day${sel('perDay',[0,5,10,15,20,30,40,50].map(n=>[n,n||'Reviews only']))}</label><label class="f">Meanings${sel('lang',[['en','English'],['both','English and Chinese'],['zh','Chinese']])}</label><label class="f">Most reviews a day${sel('cap',[50,100,200,500].map(n=>[n,n]))}</label><label class="f">Accent${sel('voice',[['es-ES','Spain'],['es-MX','Latin America']])}</label><label class="f">Speaking speed${sel('rate',[[1,'Normal'],[.7,'Slow']])}</label><label class="f">Say words aloud automatically<input type="checkbox" id="s-auto"${set('auto')?' checked':''}></label><p>${spk('Hola, ¿qué tal?','Test the voice')} Test the voice</p><label class="f">Ask vosotros forms in dictation (used in Spain)<input type="checkbox" id="s-vos"${set('vos')?' checked':''}></label><p class="note">Changes save right away. If you miss a few days, reviews over the daily limit move to the days after.</p><h2>When words come back</h2><p>Each time you choose Got it, the word waits longer: 1, 3, 7, 16, 35, then 90 days. Unsure halves the wait. Forgot brings it back the same day and restarts from 1 day.</p><p class="note">Word order comes from film and TV subtitles (<a href="https://github.com/hermitdave/FrequencyWords" style="color:inherit">FrequencyWords</a>, <a href="https://github.com/doozan/spanish_data" style="color:inherit">spanish_data</a>, CC BY-SA). Meanings, usage notes and examples were written by Claude and may contain a few mistakes.</p>`;
-  for(const k of['perDay','lang','cap','voice','rate'])$('s-'+k).onchange=e=>save({s:{[k]:['lang','voice'].includes(k)?e.target.value:+e.target.value}});$('s-auto').onchange=e=>save({s:{auto:e.target.checked}});$('s-vos').onchange=e=>save({s:{vos:e.target.checked}});backupUI();
+  A.innerHTML=`<label class="f">New words a day${sel('perDay',[0,5,10,15,20,30,40,50].map(n=>[n,n||'Reviews only']))}</label><label class="f">Meanings${sel('lang',[['en','English'],['both','English and Chinese'],['zh','Chinese']])}</label><label class="f">Most reviews a day${sel('cap',[50,100,200,500].map(n=>[n,n]))}</label><label class="f">Accent${sel('voice',[['es-ES','Spain'],['es-MX','Latin America']])}</label><label class="f">Voice<select id="s-pick" style="min-width:0;max-width:65%"></select></label><label class="f">Speaking speed${sel('rate',[[1,'Normal'],[.7,'Slow']])}</label><label class="f">Say words aloud automatically<input type="checkbox" id="s-auto"${set('auto')?' checked':''}></label><p>${spk('Hola, ¿qué tal?','Test the voice')} Test the voice</p><label class="f">Ask vosotros forms in dictation (used in Spain)<input type="checkbox" id="s-vos"${set('vos')?' checked':''}></label><p class="note">Changes save right away. If you miss a few days, reviews over the daily limit move to the days after.</p><h2>When words come back</h2><p>Each time you choose Got it, the word waits longer: 1, 3, 7, 16, 35, then 90 days. Unsure halves the wait. Forgot brings it back the same day and restarts from 1 day.</p><p class="note">Word order comes from film and TV subtitles (<a href="https://github.com/hermitdave/FrequencyWords" style="color:inherit">FrequencyWords</a>, <a href="https://github.com/doozan/spanish_data" style="color:inherit">spanish_data</a>, CC BY-SA). Meanings, usage notes and examples were written by Claude and may contain a few mistakes.</p>`;
+  for(const k of['perDay','lang','cap','voice','rate'])$('s-'+k).onchange=e=>save({s:{[k]:['lang','voice'].includes(k)?e.target.value:+e.target.value}});fillVoices();$('s-pick').onchange=e=>{pick=e.target.value;try{localStorage.setItem('es-voice',pick)}catch{}fillVoices();speak('Hola, ¿qué tal? Hoy vamos a aprender español.')};$('s-voice').addEventListener('change',()=>{pick='';try{localStorage.removeItem('es-voice')}catch{}fillVoices()});$('s-auto').onchange=e=>save({s:{auto:e.target.checked}});$('s-vos').onchange=e=>save({s:{vos:e.target.checked}});backupUI();
 }
 function backupUI(){
   A.insertAdjacentHTML('afterbegin',`<h2>Backup</h2><p>Your progress lives only on this device. Deleting the app or clearing website data in the phone’s settings erases it, so save a backup now and then.</p><div class="row"><button id="bk">Save backup</button><button class="line" id="cp">Copy backup</button><button class="line" id="rs">Restore</button></div><p class="msg" id="bm" role="status"></p><div id="rb" hidden><label for="file">Choose a backup file</label><p><input type="file" id="file" accept=".json,application/json,text/plain"></p><label for="paste">Or paste a copied backup</label><textarea id="paste" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea><button class="line" id="use">Check this backup</button><div id="cf"></div></div><h2>Study</h2>`);
