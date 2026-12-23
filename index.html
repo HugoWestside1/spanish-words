@@ -75,7 +75,7 @@ input[type=search]{width:100%}input[type=checkbox]{width:24px;height:24px;accent
 button.spk{flex:none;display:inline-grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:50%;background:none;color:var(--word);vertical-align:middle}.spk svg{width:24px;height:24px}.spk.on{background:var(--sun);color:#2a1a14}
 @media(max-width:480px){.forms.long{grid-template-columns:1fr}}
 button.fm{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;background:none;color:inherit;text-align:left;font-weight:400}.fm svg{width:18px;height:18px;flex:none;color:var(--mute)}.fm.on svg{color:var(--word)}
-.say{display:flex;align-items:center;gap:4px}.big+.spk,.big+.tag+.spk{justify-self:center;margin:6px auto}.ex{display:flex;gap:4px;align-items:flex-start;justify-content:space-between}.ex .spk{margin-top:-8px}
+.say{display:flex;align-items:center;gap:4px}.big+.spk,.big+.tag+.spk{justify-self:center;margin:6px auto}.ex{display:flex;gap:4px;align-items:flex-start;justify-content:space-between}.exb{display:flex;align-items:center;margin-top:-8px}.exb .star{width:44px;justify-content:center}.ex>p{flex:1;min-width:0}.ex .tr{display:block}.sents .ex{padding:12px 0 4px;border-bottom:1px solid var(--line)}.sents .ex>p{margin-top:0}.sents small{display:block;margin-top:4px;color:var(--mute)}.sents.noen .tr,.sents.noen small{display:none}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;z-index:5}
 button.star{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;background:none;color:var(--ink);font-size:15px}.star svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.star[aria-pressed=true] svg{fill:var(--sun);stroke:var(--sun)}
 .top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:6px 0 2px}button.prev{min-height:44px;padding:0 4px;background:none;color:var(--ink);font-size:15px}
@@ -106,7 +106,7 @@ let offline=false,W=[],by={},ready=false,view='home',ses=null;
 const D0={perDay:20,lang:'en',cap:100,vos:true,voice:'es-ES',rate:1,auto:false,color:'white'};
 const day=(d=new Date())=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 /* ---------- saving: this device only ---------- */
-const LS='es-srs-offline-1',fresh0=()=>({w:{},s:{},log:{},f:{},d:{}});const st=fresh0();
+const LS='es-srs-offline-1',fresh0=()=>({w:{},s:{},log:{},f:{},d:{},e:{}});const st=fresh0();
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const merge=(a,b)=>{for(const k in b)a[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?merge({...a[k]},b[k]):b[k];return a};
 const say=t=>{$('sync').textContent=t};
@@ -116,11 +116,12 @@ function save(patch){merge(st,patch);store()}
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const phone=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 /* ---------- backup ---------- */
-const backupText=()=>JSON.stringify({app:'spanish-word-trainer',v:1,saved:new Date().toISOString(),w:st.w,s:st.s,log:st.log,f:st.f,d:st.d});
+const backupText=()=>JSON.stringify({app:'spanish-word-trainer',v:1,saved:new Date().toISOString(),w:st.w,s:st.s,log:st.log,f:st.f,d:st.d,e:st.e});
 function parseBackup(t){
   const d=JSON.parse(t);if(d?.app!=='spanish-word-trainer'||typeof d.w!=='object'||!d.w)throw 0;const o=fresh0();
   for(const k in d.w){const v=d.w[k];if(by[k]&&Array.isArray(v)&&v.length===5&&v.every(Number.isFinite))o.w[k]=v}
   for(const k in d.f||{})if(by[k]&&Number.isFinite(d.f[k]))o.f[k]=d.f[k];
+  for(const k in d.e||{})if(/^\d+-\d+$/.test(k)&&Number.isFinite(d.e[k]))o.e[k]=d.e[k];
   for(const k in d.d||{})if(/^\d+$/.test(k)&&d.d[k]&&typeof d.d[k]==='object')for(const i in d.d[k])if(by[i]&&[1,2,3,4,5].includes(d.d[k][i]))(o.d[k]??={})[i]=d.d[k][i];
   for(const k of['perDay','cap'])if(Number.isFinite(d.s?.[k]))o.s[k]=d.s[k];
   if(['en','both','zh'].includes(d.s?.lang))o.s.lang=d.s.lang;if(typeof d.s?.vos==='boolean')o.s.vos=d.s.vos;if(['es-ES','es-MX'].includes(d.s?.voice))o.s.voice=d.s.voice;if([1,.7].includes(d.s?.rate))o.s.rate=d.s.rate;if(typeof d.s?.auto==='boolean')o.s.auto=d.s.auto;if(['blue','teal','purple','gold','white'].includes(d.s?.color))o.s.color=d.s.color;
@@ -163,7 +164,7 @@ function forms(w,open){
   if(!w.f)return'';const h=new Set(w.h||[]);
   return `<details${open?' open':''}><summary>${w.l==='v'?'Present tense':w.l==='n'?'Singular and plural':w.l==='g'?'Masculine and feminine':'Gender and plural forms'}${w.h?'<span class="irr">Irregular</span>':''}</summary><div lang="es" class="forms${w.f.some(f=>f.length>11)?' long':''}">${w.f.map((f,k)=>`<div><small>${LAB[w.l][k]}</small><button type="button" class="fm" data-say="${esc(f)}" aria-label="Listen to ${esc(f)}"><span class="es${h.has(k)?' h':''}">${esc(f)}</span>${ICON}</button></div>`).join('')}</div><div class="say">${spk(formsAloud(w),'Listen to all forms')}<span class="note">Hear all forms</span></div>${w.h?'<p class="note">Underlined forms are irregular.</p>':''}</details>`;
 }
-const body=(w,open)=>forms(w,open)+(w.u?`<div class="sec"><h3>Usage</h3>${w.u.split(' / ').map(u=>`<p>${esc(u)}</p>`).join('')}</div>`:'')+(w.x?`<div class="sec"><h3>Examples</h3>${w.x.map(([a,b])=>`<div class="ex"><p><span class="es" lang="es">${esc(a)}</span>${esc(b)}</p>${spk(a,'Listen to the example')}</div>`).join('')}</div>`:'<p class="note">Usage and examples for this word are still being added.</p>');
+const body=(w,open)=>forms(w,open)+(w.u?`<div class="sec"><h3>Usage</h3>${w.u.split(' / ').map(u=>`<p>${esc(u)}</p>`).join('')}</div>`:'')+(w.x?`<div class="sec"><h3>Examples</h3>${w.x.map((_,k)=>sentence(w,k)).join('')}</div>`:'<p class="note">Usage and examples for this word are still being added.</p>');
 /* ---------- pronunciation ----------
    Recorded clips come first. a/index.json lists the clips of each pack in order as [text, bytes]; a pack is those mp3 clips back to back.
    The device's own voice is the fallback, and can be chosen in Settings. */
@@ -240,9 +241,20 @@ const aloud=w=>w.s.replace(/ \/ /g,', ');
 const WHO=['yo','tú','él','nosotros','vosotros','ellos'];
 const formsAloud=w=>w.f.map((f,k)=>w.l==='v'?WHO[k]+' '+f:f).join(', ');
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-say]');if(!b)return;b.classList.contains('on')?hush():speak(b.dataset.say,b)});
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg>';
+/* ---------- My sentences: st.e['word id-example number'] = time saved, 0 = removed ---------- */
+const sentences=()=>Object.keys(st.e).filter(k=>st.e[k]).sort((a,b)=>st.e[b]-st.e[a]).map(k=>{const [i,n]=k.split('-');return[by[i],+n]}).filter(([w,n])=>w?.x?.[n]);
+const exStar=(w,k)=>`<button type="button" class="star" data-ex="${w.i}-${k}" aria-pressed="${!!st.e[w.i+'-'+k]}" aria-label="Save to My sentences">${STAR}</button>`;
+const sentence=(w,k,from)=>`<div class="ex"><p><span class="es" lang="es">${esc(w.x[k][0])}</span><span class="tr">${esc(w.x[k][1])}</span>${from?`<small><b lang="es">${esc(w.s)}</b> ${esc(line(w))}</small>`:''}</p><div class="exb">${exStar(w,k)}${spk(w.x[k][0],'Listen to the example')}</div></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-ex]');if(!b)return;const k=b.dataset.ex,on=!st.e[k];save({e:{[k]:on?Date.now():0}});document.querySelectorAll(`[data-ex="${k}"]`).forEach(x=>x.setAttribute('aria-pressed',on))});
+function mySentences(){
+  const a=sentences();if(!a.length)return home();show('sentences','My sentences');
+  A.innerHTML=`<p class="note">${a.length} sentence${a.length===1?'':'s'}, newest first. Tap a star to remove one.</p><button class="line" id="hide">Hide the English</button><div class="sents">${a.map(([w,k])=>sentence(w,k,true)).join('')}</div>`;
+  $('hide').onclick=()=>{$('hide').textContent=A.querySelector('.sents').classList.toggle('noen')?'Show the English':'Hide the English'};
+}
 /* ---------- My words: st.f[id] = time saved, 0 = removed ---------- */
 const isSaved=i=>!!st.f[i],saved=()=>W.filter(w=>isSaved(w.i)).sort((a,b)=>st.f[b.i]-st.f[a.i]);
-const star=w=>`<button type="button" class="star" data-star="${w.i}" aria-pressed="${isSaved(w.i)}" aria-label="Save ${esc(w.s)} to My words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg><span>${isSaved(w.i)?'Saved':'Save'}</span></button>`;
+const star=w=>`<button type="button" class="star" data-star="${w.i}" aria-pressed="${isSaved(w.i)}" aria-label="Save ${esc(w.s)} to My words">${STAR}<span>${isSaved(w.i)?'Saved':'Save'}</span></button>`;
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-star]');if(!b)return;const i=b.dataset.star,on=!isSaved(i);save({f:{[i]:on?Date.now():0}});
   document.querySelectorAll(`[data-star="${i}"]`).forEach(x=>{x.setAttribute('aria-pressed',on);x.querySelector('span').textContent=on?'Saved':'Save'})});
 /* ---------- words by day: st.d[day][id] = answer, 1 new to me, 2 unsure, 3 forgot, 4 got it, 5 known and skipped ---------- */
@@ -271,19 +283,20 @@ function pool(){const t=day();return W.filter(w=>{const s=get(w.i);return s&&s[0
 function home(){
   if(!ready)return;ses=null;show('home');
   const d=due().length,n=fresh().length,L=log(),q=!!L.q,p=pool().length,all=!d&&!n;
-  const seen=W.filter(w=>get(w.i)),kn=seen.filter(w=>get(w.i)[0]===KNOWN).length,sk=streak();
+  const seen=W.filter(w=>get(w.i)),kn=seen.filter(w=>get(w.i)[0]===KNOWN).length,sk=streak(),ss=sentences();
   $('h').textContent=all&&(q||!p)?'Done for today':d||n?`${d+n} word${d+n===1?'':'s'} today`:'Just the quiz left';
   $('plan').innerHTML=[[d,'to review',!d],[n,'new',!n],[q?'✓':20,q?'quiz done':'quiz questions',q]].map(([a,b,c])=>`<li${c?' class="done"':''}><b>${a}</b>${b}</li>`).join('');
   $('go').disabled=false;$('go').textContent=all?(p?(q?'Quiz today’s words again':'Start the quiz'):'Come back tomorrow'):L.n||L.r?'Continue':'Start today’s words';if(all&&!p)$('go').disabled=true;
   const t=day(),wk=[...Array(7)].map((_,k)=>W.filter(w=>{const s=get(w.i);return s&&s[0]!==KNOWN&&(k?s[1]===t+k:s[1]<=t)}).length),mx=Math.max(1,...wk);
   A.innerHTML=(phone&&!standalone()?`<p class="tip">${offline?'Ready for offline use. ':''}Add this page to your Home Screen before you start: tap Share, then Add to Home Screen. Then open it once on Wi-Fi so it can download the sounds. Progress made here in the browser does not carry over.</p>`:'')+`<p class="tip" id="snd" role="status"${snd?'':' hidden'}>${snd}</p><h2>Overall progress</h2><div class="bar"><i style="width:${seen.length/W.length*100}%"></i></div><p>${seen.length-kn} studied, ${kn} already known, ${W.length-seen.length} to go.${sk?` ${sk}-day streak.`:''}</p>
   <div class="menu"><button class="line" id="mine">My words (${saved().length})</button><button class="line" id="dict"${seen.length-kn?'':' disabled'}>Dictation</button><button class="line" id="book">All 2000 words</button><button class="line" id="set">Settings</button></div>${seen.length-kn?'':'<p class="note">Dictation opens once you have studied a few words.</p>'}
+  <h2>My sentences</h2><div class="sents">${ss.length?ss.slice(0,3).map(([w,k])=>sentence(w,k)).join(''):'<p class="note">Tap the star next to an example on any word card, and the sentence is kept here.</p>'}</div>${ss.length?`<button class="line" id="sent" style="width:100%;margin-top:12px">Open all ${ss.length} sentence${ss.length===1?'':'s'}</button>`:''}
   <h2>Words by day</h2><div class="days" id="days"></div>
   <h2>Reviews in the next 7 days</h2><div class="week">${wk.map((n,k)=>`<div>${n}<i style="height:${n/mx*70}%"></i>${k?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(Date.now()+k*864e5).getDay()]:'Today'}</div>`).join('')}</div>`;
   $('dict').onclick=()=>{const a=W.filter(w=>{const s=get(w.i);return s&&s[0]!==KNOWN}).map(w=>w.i);test(mix(a).sort((x,y)=>get(y)[3]-get(x)[3]+Math.random()*2-1).slice(0,20).map(i=>spell(by[i])),false,'Dictation')};
   const dl=daysList(),fill=all=>{$('days').innerHTML=dl.length?(all?dl:dl.slice(0,5)).map(([d,a])=>`<button data-d="${d}"><b>${dayName(d)}</b><span lang="es">${esc(a.map(x=>x[0].s).join(', '))}</span><i>${a.length} word${a.length===1?'':'s'} ›</i></button>`).join('')+(!all&&dl.length>5?`<button id="alld"><b>Show all ${dl.length} days</b></button>`:''):'<p class="note">The words you go through each day are kept here.</p>';
     $('days').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>book(+b.dataset.d));if($('alld'))$('alld').onclick=()=>fill(true)};fill(false);
-  $('mine').onclick=()=>book(true);$('book').onclick=()=>book(false);$('set').onclick=settings;
+  if($('sent'))$('sent').onclick=mySentences;$('mine').onclick=()=>book(true);$('book').onclick=()=>book(false);$('set').onclick=settings;
 }
 $('go').onclick=()=>{due().length||fresh().length?study():daily()};
 $('home').onclick=home;
