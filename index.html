@@ -168,13 +168,17 @@ const body=(w,open)=>forms(w,open)+(w.u?`<div class="sec"><h3>Usage</h3>${w.u.sp
    Recorded clips come first. a/index.json lists the clips of each pack in order as [text, bytes]; a pack is those mp3 clips back to back.
    The device's own voice is the fallback, and can be chosen in Settings. */
 let clips=null;const packs=new Map(),player=new Audio();let clipUrl='',actx=null;
-const packFile=n=>`a/${String(n).padStart(2,'0')}.mp3`;
+const packFile=n=>`a/${String(n).padStart(2,'0')}.mp3?h=${clips.h[n]}`;
+async function packBytes(r,n){ // the bytes, only if they belong to this index
+  if(!r.ok)throw 0;const b=await r.arrayBuffer(),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(!h.startsWith(clips.h[n]))throw 0;return b;
+}
 async function loadClips(){
   try{const r=await fetch('a/index.json');if(!r.ok)return;const d=await r.json(),m=new Map();
-    d.p.forEach((list,n)=>{let at=0;for(const [t,len] of list){m.set(t,[n,at,len]);at+=len}});clips=m;clips.v=d.v;clips.n=d.p.length;if(view==='set')fillVoices();return d}catch{}
+    d.p.forEach((list,n)=>{let at=0;for(const [t,len] of list){m.set(t,[n,at,len]);at+=len}});clips=m;clips.h=d.h;clips.n=d.p.length;if(view==='set')fillVoices();return d}catch{}
 }
 function pack(n){ // resolves to an ArrayBuffer; .buf is set once loaded so that a tap can play at once
-  let e=packs.get(n);if(!e){e=fetch(packFile(n)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});packs.set(n,e);e.then(b=>{e.buf=b},()=>packs.delete(n));
+  let e=packs.get(n);if(!e){e=fetch(packFile(n)).then(r=>packBytes(r,n));packs.set(n,e);e.then(b=>{e.buf=b},()=>packs.delete(n));
     if(packs.size>10)packs.delete(packs.keys().next().value)}
   return e;
 }
@@ -440,17 +444,19 @@ function backupUI(){
   $('file').onchange=async e=>{const f=e.target.files[0];if(f)offer(await f.text())};
   $('use').onclick=()=>offer($('paste').value);
 }
-/* ---------- sounds on the device: kept in their own cache, so an app update does not download them again ---------- */
+/* ---------- sounds on the device: kept in their own cache, so an update downloads only the packs that changed ---------- */
 let snd='';
 async function keepSounds(){
   // On a phone the Home Screen app has its own storage, so nothing is downloaded in the browser tab.
   if(!clips||!self.caches||phone&&!standalone())return;
-  const name='es-audio-'+clips.v,note=t=>{snd=t;const e=$('snd');if(e){e.textContent=t;e.hidden=!t}};
-  try{const c=await caches.open(name),have=new Set((await c.keys()).map(r=>new URL(r.url).pathname.split('/').pop()));let k=have.size;
-    for(let n=0;n<clips.n;n++){const f=packFile(n);if(have.has(f.slice(2)))continue;
+  const note=t=>{snd=t;const e=$('snd');if(e){e.textContent=t;e.hidden=!t}};
+  try{const c=await caches.open('es-sounds'),want=new Set(Array.from({length:clips.n},(_,n)=>new URL(packFile(n),location.href).href)),have=new Set();
+    for(const q of await c.keys())want.has(q.url)?have.add(q.url):await c.delete(q);
+    let k=have.size;
+    for(let n=0;n<clips.n;n++){const f=packFile(n);if(have.has(new URL(f,location.href).href))continue;
       note(`Downloading sounds for offline use, ${k} of ${clips.n}. Keep the app open.`);
-      const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw 0;await c.put(f,r);k++}
-    for(const x of await caches.keys())if(x.startsWith('es-audio-')&&x!==name)await caches.delete(x);note('')
+      await c.put(f,new Response(await packBytes(await fetch(f,{cache:'no-cache'}),n),{headers:{'Content-Type':'audio/mpeg'}}));k++}
+    note('')
   }catch{note('Sounds are not fully downloaded yet. Open the app with internet to finish.')}
 }
 addEventListener('online',()=>{if(snd)keepSounds()});
