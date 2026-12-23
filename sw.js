@@ -6,5 +6,5 @@ self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.ad
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('spanish-')&&k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
-  e.respondWith(caches.open(VERSION).then(async c=>await c.match(e.request,{ignoreSearch:true})||await caches.match(e.request,{ignoreSearch:true})||(e.request.mode==='navigate'&&await c.match('./'))||fetch(e.request)));
+  e.respondWith(caches.open(VERSION).then(async c=>await c.match(e.request,{ignoreSearch:true})||await caches.match(e.request,{ignoreSearch:true})||(e.request.mode==='navigate'&&e.request.url.split(/[?#]/)[0].endsWith('/')&&await c.match('./'))||fetch(e.request)));
 });
