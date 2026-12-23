@@ -15,7 +15,8 @@
 @font-face{font-family:Fraunces;font-weight:700;src:url(fraunces.woff2) format("woff2")}
 @font-face{font-family:Inter;font-weight:400;src:url(inter400.woff2) format("woff2")}
 @font-face{font-family:Inter;font-weight:600;src:url(inter600.woff2) format("woff2")}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1412);--ink:light-dark(#2a1a14,#f6ead8);--red:#b8221b;--word:light-dark(#b8221b,#ff8a7e);--sun:#f2b632;--mute:light-dark(#6f5a4f,#bba89a);--line:light-dark(#eaded2,#3b2c27);--card:light-dark(#fff,#2a1e1a);--ok:light-dark(#1d6b45,#7fd3a5)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1412);--ink:light-dark(#2a1a14,#f6ead8);--red:#b8221b;--err:light-dark(#b8221b,#ff8a7e);--word:light-dark(#000,#fff);--sun:#f2b632;--mute:light-dark(#6f5a4f,#bba89a);--line:light-dark(#eaded2,#3b2c27);--card:light-dark(#fff,#2a1e1a);--ok:light-dark(#1d6b45,#7fd3a5)}
+:root[data-word=teal]{--word:light-dark(#0c6b63,#6fd8c9)}:root[data-word=purple]{--word:light-dark(#6b3fbd,#c9b0ff)}:root[data-word=gold]{--word:light-dark(#855400,#f5c95f)}:root[data-word=blue]{--word:light-dark(#1d5fa8,#8ec5ff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -62,11 +63,11 @@ summary::-webkit-details-marker{display:none}summary::after{content:"Show";margi
 .grade button{padding:6px 4px;min-height:60px;line-height:1.25}.grade small{display:block;font-weight:400;font-size:13px}
 .grade .bad{background:var(--red);color:#fff}.grade .mid{background:none;border:2px solid var(--line);color:var(--ink)}
 .opts{display:grid;gap:10px}.opts button{min-height:54px;text-align:left;padding:8px 16px;background:none;border:2px solid var(--line);color:var(--ink);line-height:1.35}
-.opts .es{font-size:20px}.opts .right{border-color:var(--ok);color:var(--ok);opacity:1}.opts .wrong{border-color:var(--word);color:var(--word);opacity:1}
+.opts .es{font-size:20px}.opts .right{border-color:var(--ok);color:var(--ok);opacity:1}.opts .wrong{border-color:var(--err);color:var(--err);opacity:1}
 .two{grid-template-columns:1fr 1fr}.two button{text-align:center;font-size:24px}
 #ans{width:100%;min-height:58px;font-size:22px;padding:0 14px;border:2px solid var(--mute);border-radius:12px;background:var(--bg)}
 .keys{display:flex;gap:6px;margin:8px 0 12px}.keys button{flex:1;padding:0;min-height:44px;background:var(--line);color:var(--ink);font-size:19px}
-.msg{min-height:26px;margin:8px 0;font-weight:600}.good{color:var(--ok)}.no{color:var(--word)}
+.msg{min-height:26px;margin:8px 0;font-weight:600}.good{color:var(--ok)}.no{color:var(--err)}
 label.f{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 select,input[type=search]{min-height:46px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 input[type=search]{width:100%}input[type=checkbox]{width:24px;height:24px;accent-color:var(--red);flex:none}
@@ -79,6 +80,8 @@ button.fm{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;pad
 button.star{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;background:none;color:var(--ink);font-size:15px}.star svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.star[aria-pressed=true] svg{fill:var(--sun);stroke:var(--sun)}
 .top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin:6px 0 2px}button.prev{min-height:44px;padding:0 4px;background:none;color:var(--ink);font-size:15px}
 .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.menu>button{padding:0 10px}.grade.two{grid-template-columns:repeat(2,minmax(0,1fr))}.grade [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.book summary small{color:var(--mute);font-weight:600;font-size:13px;white-space:nowrap}.book h2{margin:24px 0 4px}
+.days{display:grid;gap:0}.days button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;background:none;color:var(--ink);border-radius:0;border-bottom:1px solid var(--line);text-align:left}.days span{flex:1;font-weight:400;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.days b{white-space:nowrap}.days i{font-style:normal;white-space:nowrap}
 #paste{width:100%;min-height:96px;font:16px/1.4 Inter,sans-serif;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:inherit}
 .tip{background:var(--sun);color:#2a1a14;border-radius:12px;padding:12px 16px;margin:0 0 20px}
 .book .body{padding-bottom:16px}
@@ -100,10 +103,10 @@ const BOTH=new Set('artista,periodista,estudiante,testigo,cliente,agente,policí
 // Verbs normally used only with él / ellos subjects.
 const THIRD=new Set('ocurrir,suceder,doler,gustar,encantar,importar,consistir,surgir,soler,resultar,bastar,significar,interesar,constituir,valer,costar'.split(','));
 let offline=false,W=[],by={},ready=false,view='home',ses=null;
-const D0={perDay:20,lang:'en',cap:100,vos:true,voice:'es-ES',rate:1,auto:false};
+const D0={perDay:20,lang:'en',cap:100,vos:true,voice:'es-ES',rate:1,auto:false,color:'white'};
 const day=(d=new Date())=>Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 /* ---------- saving: this device only ---------- */
-const LS='es-srs-offline-1',fresh0=()=>({w:{},s:{},log:{},f:{}});const st=fresh0();
+const LS='es-srs-offline-1',fresh0=()=>({w:{},s:{},log:{},f:{},d:{}});const st=fresh0();
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const merge=(a,b)=>{for(const k in b)a[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?merge({...a[k]},b[k]):b[k];return a};
 const say=t=>{$('sync').textContent=t};
@@ -113,13 +116,14 @@ function save(patch){merge(st,patch);store()}
 const standalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const phone=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
 /* ---------- backup ---------- */
-const backupText=()=>JSON.stringify({app:'spanish-word-trainer',v:1,saved:new Date().toISOString(),w:st.w,s:st.s,log:st.log,f:st.f});
+const backupText=()=>JSON.stringify({app:'spanish-word-trainer',v:1,saved:new Date().toISOString(),w:st.w,s:st.s,log:st.log,f:st.f,d:st.d});
 function parseBackup(t){
   const d=JSON.parse(t);if(d?.app!=='spanish-word-trainer'||typeof d.w!=='object'||!d.w)throw 0;const o=fresh0();
   for(const k in d.w){const v=d.w[k];if(by[k]&&Array.isArray(v)&&v.length===5&&v.every(Number.isFinite))o.w[k]=v}
   for(const k in d.f||{})if(by[k]&&Number.isFinite(d.f[k]))o.f[k]=d.f[k];
+  for(const k in d.d||{})if(/^\d+$/.test(k)&&d.d[k]&&typeof d.d[k]==='object')for(const i in d.d[k])if(by[i]&&[1,2,3,4,5].includes(d.d[k][i]))(o.d[k]??={})[i]=d.d[k][i];
   for(const k of['perDay','cap'])if(Number.isFinite(d.s?.[k]))o.s[k]=d.s[k];
-  if(['en','both','zh'].includes(d.s?.lang))o.s.lang=d.s.lang;if(typeof d.s?.vos==='boolean')o.s.vos=d.s.vos;if(['es-ES','es-MX'].includes(d.s?.voice))o.s.voice=d.s.voice;if([1,.7].includes(d.s?.rate))o.s.rate=d.s.rate;if(typeof d.s?.auto==='boolean')o.s.auto=d.s.auto;
+  if(['en','both','zh'].includes(d.s?.lang))o.s.lang=d.s.lang;if(typeof d.s?.vos==='boolean')o.s.vos=d.s.vos;if(['es-ES','es-MX'].includes(d.s?.voice))o.s.voice=d.s.voice;if([1,.7].includes(d.s?.rate))o.s.rate=d.s.rate;if(typeof d.s?.auto==='boolean')o.s.auto=d.s.auto;if(['blue','teal','purple','gold','white'].includes(d.s?.color))o.s.color=d.s.color;
   for(const k in d.log||{})if(/^\d+$/.test(k)&&d.log[k]&&typeof d.log[k]==='object'){o.log[k]={};for(const j of['n','r','q','ok','of'])if(Number.isFinite(d.log[k][j]))o.log[k][j]=d.log[k][j]}
   return o;
 }
@@ -237,8 +241,27 @@ const isSaved=i=>!!st.f[i],saved=()=>W.filter(w=>isSaved(w.i)).sort((a,b)=>st.f[
 const star=w=>`<button type="button" class="star" data-star="${w.i}" aria-pressed="${isSaved(w.i)}" aria-label="Save ${esc(w.s)} to My words"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg><span>${isSaved(w.i)?'Saved':'Save'}</span></button>`;
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-star]');if(!b)return;const i=b.dataset.star,on=!isSaved(i);save({f:{[i]:on?Date.now():0}});
   document.querySelectorAll(`[data-star="${i}"]`).forEach(x=>{x.setAttribute('aria-pressed',on);x.querySelector('span').textContent=on?'Saved':'Save'})});
+/* ---------- words by day: st.d[day][id] = answer, 1 new to me, 2 unsure, 3 forgot, 4 got it, 5 known and skipped ---------- */
+const ANS={3:'Forgot',2:'Unsure',1:'New to me',4:'Got it',5:'Skipped'},HARD={3:4,1:3,2:2,4:1,5:0};
+const noted=i=>st.d[day()]?.[i]||0,code=(g,first)=>g===0?(first?1:3):g===1?2:4;
+// A word answered twice in a day keeps its hardest answer; before is the answer that stood earlier that day.
+const note=(i,c,before)=>save({d:{[day()]:{[i]:before&&HARD[before]>HARD[c]?before:c}}});
+// Words studied before answers were kept have only their schedule to go by.
+const guess=s=>s[3]?3:s[4]===s[2]&&!s[0]?(s[1]>s[2]?2:1):4;
+const ORDER=[3,2,1,4,5];
+function daysList(){
+  const m=new Map(),add=(d,w,c)=>{if(!m.has(d))m.set(d,new Map());if(!m.get(d).has(w))m.get(d).set(w,c)};
+  for(const d in st.d)for(const i in st.d[d])if(by[i]&&st.d[d][i])add(+d,by[i],st.d[d][i]);
+  for(const w of W){const s=get(w.i);if(s?.[2])add(s[2],w,guess(s))}
+  return[...m].sort((a,b)=>b[0]-a[0]).map(([d,x])=>[d,[...x].sort((a,b)=>ORDER.indexOf(a[1])-ORDER.indexOf(b[1])||a[0].i-b[0].i)]);
+}
+const answers=d=>daysList().find(x=>x[0]===d)?.[1]||[];
+const onDay=d=>answers(d).filter(x=>x[1]!==5).map(x=>x[0]);
+const dayName=d=>{const n=day()-d,t=new Intl.DateTimeFormat('en',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',...(n>300?{year:'numeric'}:{})}).format(d*864e5);return n===0?'Today':n===1?'Yesterday':t};
+const listOf=src=>src===true?saved():onDay(src),nameOf=src=>src===true?'My words':dayName(src);
 /* ---------- home ---------- */
-function show(v,t){hush();view=v;$('hero').hidden=v!=='home';$('home').hidden=v==='home';$('ttl').textContent=t||'Spanish word trainer';if(v!=='home')scrollTo(0,0)}
+const paint=()=>{document.documentElement.dataset.word=set('color')};
+function show(v,t){hush();paint();view=v;$('hero').hidden=v!=='home';$('home').hidden=v==='home';$('ttl').textContent=t||'Spanish word trainer';if(v!=='home')scrollTo(0,0)}
 function streak(){let t=day(),n=0;const on=d=>{const l=st.log[d];return l&&(l.n||l.r||l.q)};if(!on(t))t--;while(on(t)){n++;t--}return n}
 function pool(){const t=day();return W.filter(w=>{const s=get(w.i);return s&&s[0]!==KNOWN&&s[4]===t}).map(w=>w.i)}
 function home(){
@@ -251,8 +274,11 @@ function home(){
   const t=day(),wk=[...Array(7)].map((_,k)=>W.filter(w=>{const s=get(w.i);return s&&s[0]!==KNOWN&&(k?s[1]===t+k:s[1]<=t)}).length),mx=Math.max(1,...wk);
   A.innerHTML=(phone&&!standalone()?`<p class="tip">${offline?'Ready for offline use. ':''}Add this page to your Home Screen before you start: tap Share, then Add to Home Screen. Then open it once on Wi-Fi so it can download the sounds. Progress made here in the browser does not carry over.</p>`:'')+`<p class="tip" id="snd" role="status"${snd?'':' hidden'}>${snd}</p><h2>Overall progress</h2><div class="bar"><i style="width:${seen.length/W.length*100}%"></i></div><p>${seen.length-kn} studied, ${kn} already known, ${W.length-seen.length} to go.${sk?` ${sk}-day streak.`:''}</p>
   <div class="menu"><button class="line" id="mine">My words (${saved().length})</button><button class="line" id="dict"${seen.length-kn?'':' disabled'}>Dictation</button><button class="line" id="book">All 2000 words</button><button class="line" id="set">Settings</button></div>${seen.length-kn?'':'<p class="note">Dictation opens once you have studied a few words.</p>'}
+  <h2>Words by day</h2><div class="days" id="days"></div>
   <h2>Reviews in the next 7 days</h2><div class="week">${wk.map((n,k)=>`<div>${n}<i style="height:${n/mx*70}%"></i>${k?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(Date.now()+k*864e5).getDay()]:'Today'}</div>`).join('')}</div>`;
   $('dict').onclick=()=>{const a=W.filter(w=>{const s=get(w.i);return s&&s[0]!==KNOWN}).map(w=>w.i);test(mix(a).sort((x,y)=>get(y)[3]-get(x)[3]+Math.random()*2-1).slice(0,20).map(i=>spell(by[i])),false,'Dictation')};
+  const dl=daysList(),fill=all=>{$('days').innerHTML=dl.length?(all?dl:dl.slice(0,5)).map(([d,a])=>`<button data-d="${d}"><b>${dayName(d)}</b><span lang="es">${esc(a.map(x=>x[0].s).join(', '))}</span><i>${a.length} word${a.length===1?'':'s'} ›</i></button>`).join('')+(!all&&dl.length>5?`<button id="alld"><b>Show all ${dl.length} days</b></button>`:''):'<p class="note">The words you go through each day are kept here.</p>';
+    $('days').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>book(+b.dataset.d));if($('alld'))$('alld').onclick=()=>fill(true)};fill(false);
   $('mine').onclick=()=>book(true);$('book').onclick=()=>book(false);$('set').onclick=settings;
 }
 $('go').onclick=()=>{due().length||fresh().length?study():daily()};
@@ -261,28 +287,30 @@ $('home').onclick=home;
 // ses.hist holds every card rated in this round; ses.at points into it while an earlier card is open.
 const begin=(q,mine)=>{ses={q,n:q.length,hist:[],at:null,mine};card()};
 function study(){begin([...due(),...fresh()],false)}
-const SAID={0:'Forgot',1:'Unsure',2:'Got it',k:'I know this'};
+const SAID={0:'Forgot',n:'New to me',1:'Unsure',2:'Got it',k:'I know this'};
 function card(){
   const h=ses.at===null?null:ses.hist[ses.at];
   if(!h&&!ses.q.length)return ses.mine?mineDone():daily();
   const w=by[h?h.i:ses.q[0]],old=h?h.prev:get(w.i),isNew=!old&&!ses.mine,back=h?ses.at>0:ses.hist.length>0;
   // Only the latest answer for a word can be changed: a later one was built on top of it.
   const can=h&&!ses.hist.slice(ses.at+1).some(x=>x.i===h.i);
-  show('study',h?'Previous word':`${ses.mine?'My words':isNew?'New word':'Review'}, ${ses.q.length} left`);
+  show('study',h?'Previous word':`${ses.mine?nameOf(ses.mine):isNew?'New word':'Review'}, ${ses.q.length} left`);
   A.innerHTML=`<div class="bar"><i style="width:${(1-ses.q.length/Math.max(ses.n,ses.q.length))*100}%"></i></div><div class="top">${back?'<button class="prev" id="prev">‹ Previous word</button>':'<span></span>'}${star(w)}</div><div class="card"><div class="grow"><p class="big es" lang="es">${esc(w.s)}</p><p class="tag">${T[w.t]}, no. ${w.i} by frequency</p>${spk(aloud(w),'Listen to the word')}</div><div id="back"></div></div><div id="act"></div>`;
   warm(w);if(ses.q[1])warm(by[ses.q[1]]);
   if(back)$('prev').onclick=()=>{ses.at=(h?ses.at:ses.hist.length)-1;card()};
   const buttons=()=>{const p=g=>h?` aria-pressed="${h.g===g}"`:'';
     return ses.mine?`<div class="grade two"><button class="bad" data-g="0"${p(0)}>Again<small>later in this round</small></button><button data-g="2"${p(2)}>Got it</button></div>`
-      :`<div class="grade"><button class="bad" data-g="0"${p(0)}>Forgot<small>again today</small></button><button class="mid" data-g="1"${p(1)}>Unsure<small>${inDays(nextGap(old,0))}</small></button><button data-g="2"${p(2)}>Got it<small>${inDays(nextGap(old,1))}</small></button></div>`};
+      :`<div class="grade">${isNew?`<button class="mid" data-g="0"${p(0)}>New to me<small>again soon</small></button>`:`<button class="bad" data-g="0"${p(0)}>Forgot<small>again today</small></button>`}<button class="mid" data-g="1"${p(1)}>Unsure<small>${inDays(nextGap(old,0))}</small></button><button data-g="2"${p(2)}>Got it<small>${inDays(nextGap(old,1))}</small></button></div>`};
   const flip=()=>{$('back').innerHTML=mean(w)+body(w)};
   if(h){
-    flip();$('act').innerHTML=`<p class="note">You chose “${ses.mine&&h.g===0?'Again':SAID[h.g]}”.${can?' Tap another answer to change it.':''}</p>${can?buttons():''}<button class="line" id="fwd" style="width:100%">Next word ›</button>`;
+    flip();$('act').innerHTML=`<p class="note">You chose “${ses.mine&&h.g===0?'Again':isNew&&h.g===0?SAID.n:SAID[h.g]}”.${can?' Tap another answer to change it.':''}</p>${can?buttons():''}<button class="line" id="fwd" style="width:100%">Next word ›</button>`;
     $('fwd').onclick=forward;
   }else{
-    $('act').innerHTML=`<div class="row"><button id="flip">Show meaning</button>${isNew?'<button class="line" id="known">I know this, skip</button>':''}</div>`;
+    $('act').innerHTML=`<div class="row"><button id="flip"${isNew?' style="flex-basis:100%"':''}>Show meaning</button>${isNew?'<button class="line" id="new">New to me</button><button class="line" id="known">I know this, skip</button>':''}</div>`;
     $('flip').onclick=()=>{flip();$('act').outerHTML=buttons();wire()};
-    if(isNew)$('known').onclick=()=>{ses.hist.push({i:w.i,prev:null,inc:null,g:'k'});save({w:{[w.i]:[KNOWN,0,0,0,0]}});ses.q.shift();
+    // Never seen before: show the answer straight away, then bring the word back a few cards later.
+    if(isNew)$('new').onclick=()=>{flip();$('act').outerHTML='<div class="grade" style="grid-template-columns:1fr"><button data-g="0">Continue<small>this word comes back in a few cards</small></button></div>';wire();scrollTo(0,0)};
+    if(isNew)$('known').onclick=()=>{ses.hist.push({i:w.i,prev:null,inc:null,g:'k',was:noted(w.i)});note(w.i,5,0);save({w:{[w.i]:[KNOWN,0,0,0,0]}});ses.q.shift();
       const more=fresh().filter(i=>!ses.q.includes(i));ses.q.push(...more.slice(0,1));card()};
     if(set('auto'))speak(aloud(w));
   }
@@ -292,17 +320,17 @@ function forward(){ses.at=ses.at+1<ses.hist.length?ses.at+1:null;card()}
 function rate(g){
   const h=ses.at===null?null:ses.hist[ses.at];
   if(h){if(h.g===g)return forward();
-    if(!ses.mine){if(h.inc)bump(h.inc,-1);save({w:{[h.i]:h.prev}});h.inc=grade(h.i,g)}
+    if(!ses.mine){if(h.inc)bump(h.inc,-1);save({w:{[h.i]:h.prev}});h.inc=grade(h.i,g);note(h.i,code(g,!h.prev),h.was)}
     h.g=g;ses.q=ses.q.filter(i=>i!==h.i);if(!g)ses.q.splice(Math.min(5,ses.q.length),0,h.i);return forward()}
-  const i=ses.q.shift(),prev=get(i);ses.hist.push({i,prev,inc:ses.mine?null:grade(i,g),g});
+  const i=ses.q.shift(),prev=get(i),was=noted(i);ses.hist.push({i,prev,was,inc:ses.mine?null:grade(i,g),g});if(!ses.mine)note(i,code(g,!prev),was);
   if(!g)ses.q.splice(Math.min(5,ses.q.length),0,i);card();
 }
 function mineDone(){
-  show('done','My words finished');
-  A.innerHTML=`<div class="card"><div class="grow"><p class="mean">You went through all ${ses.n} word${ses.n===1?'':'s'}</p></div></div><div class="row"><button id="md">Dictation</button><button class="line" id="mb">Back to My words</button></div>`;
-  $('md').onclick=mineDict;$('mb').onclick=()=>book(true);
+  const src=ses.mine;show('done',nameOf(src)+' finished');
+  A.innerHTML=`<div class="card"><div class="grow"><p class="mean">You went through all ${ses.n} word${ses.n===1?'':'s'}</p></div></div><div class="row"><button id="md">Dictation</button><button class="line" id="mb">Back to ${src===true?'My words':'the list'}</button></div>`;
+  $('md').onclick=()=>mineDict(src);$('mb').onclick=()=>book(src);
 }
-const mineDict=()=>{const a=mix(saved()).slice(0,20);if(!a.length)return book(true);test(a.map(spell),false,'My words');ses.mine=true};
+const mineDict=src=>{const a=mix(listOf(src)).slice(0,20);if(!a.length)return book(src);test(a.map(spell),false,nameOf(src));ses.mine=src};
 addEventListener('keydown',e=>{if(view!=='study'||/INPUT|SELECT|SUMMARY|BUTTON/.test(e.target.tagName)&&e.key===' ')return;
   if(e.key===' '&&$('flip')){e.preventDefault();$('flip').click()}else if(e.key==='ArrowLeft')$('prev')?.click();else if(e.key==='ArrowRight')$('fwd')?.click();else if('123'.includes(e.key))A.querySelector(`[data-g="${e.key-1}"]`)?.click()});
 /* ---------- quiz and dictation ---------- */
@@ -371,31 +399,33 @@ function done(ok,t,w,target){
 }
 function result(){
   const s=ses;if(s.isDaily)save({log:{[day()]:{q:1,ok:s.ok,of:s.first}}});show('done',s.name+' finished');
-  A.innerHTML=`<div class="card"><div class="grow"><p class="big es">${s.ok} / ${s.first}</p><p class="mean">${s.miss.length?(s.mine?'Words to look at again':'Missed words come back tomorrow'):'All correct first time'}</p></div>${s.miss.map(w=>`<div class="sec"><span class="es" lang="es">${esc(w.s)}</span>${esc(line(w))}</div>`).join('')}</div><button id="b2" style="width:100%">${s.mine?'Back to My words':'Back to home'}</button>`;
-  $('b2').onclick=s.mine?()=>book(true):home;
+  A.innerHTML=`<div class="card"><div class="grow"><p class="big es">${s.ok} / ${s.first}</p><p class="mean">${s.miss.length?(s.mine?'Words to look at again':'Missed words come back tomorrow'):'All correct first time'}</p></div>${s.miss.map(w=>`<div class="sec"><span class="es" lang="es">${esc(w.s)}</span>${esc(line(w))}</div>`).join('')}</div><button id="b2" style="width:100%">${s.mine?(s.mine===true?'Back to My words':'Back to the list'):'Back to home'}</button>`;
+  $('b2').onclick=s.mine?()=>book(s.mine):home;
 }
 /* ---------- word book and settings ---------- */
 const strip=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 let bq='',bf='all';
 function book(mine){
-  const n=saved().length;show('book',mine?'My words':'All 2000 words');
-  if(mine&&!n){A.innerHTML='<h2>No saved words yet</h2><p>Tap the star on any card, or on a word in All 2000 words, and it appears here.</p><button id="ab">Open all 2000 words</button>';$('ab').onclick=()=>book(false);return}
-  A.innerHTML=(mine?`<div class="row"><button id="mr">Review ${n} word${n===1?'':'s'}</button><button class="line" id="md">Dictation</button></div><p class="note">Reviewing here is extra practice and does not change your daily schedule.</p>`:'')+`<input type="search" id="q" placeholder="Search Spanish or English" aria-label="Search words"><label class="f">Show<select id="bf"><option value="all">All words</option><option value="on">Studying</option><option value="hard">Often missed</option><option value="known">Already known</option><option value="no">Not started</option></select></label><p class="note" id="bn"></p><div class="book" id="bl"></div>`;
-  if(mine){$('mr').onclick=()=>saved().length?begin(mix(saved()).map(w=>w.i),true):book(true);$('md').onclick=mineDict;$('bf').value='all'}else{$('q').value=bq;$('bf').value=bf}
+  const n=mine?listOf(mine).length:0;show('book',mine?nameOf(mine):'All 2000 words');
+  const dayOf=mine&&mine!==true?answers(mine):null;if(dayOf&&!dayOf.length)return home();
+  if(mine===true&&!n){A.innerHTML='<h2>No saved words yet</h2><p>Tap the star on any card, or on a word in All 2000 words, and it appears here.</p><button id="ab">Open all 2000 words</button>';$('ab').onclick=()=>book(false);return}
+  A.innerHTML=(mine&&n?`<div class="row"><button id="mr">Review ${n} word${n===1?'':'s'}</button><button class="line" id="md">Dictation</button></div><p class="note">Reviewing here is extra practice and does not change your daily schedule.</p>`:'')+`<input type="search" id="q" placeholder="Search Spanish or English" aria-label="Search words"><label class="f">Show<select id="bf"><option value="all">All words</option><option value="on">Studying</option><option value="hard">Often missed</option><option value="known">Already known</option><option value="no">Not started</option></select></label><p class="note" id="bn"></p><div class="book" id="bl"></div>`;
+  if(mine&&!n)$('bf').value='all';else if(mine){$('mr').onclick=()=>listOf(mine).length?begin(mix(listOf(mine)).map(w=>w.i),mine):book(mine);$('md').onclick=()=>mineDict(mine);$('bf').value='all'}else{$('q').value=bq;$('bf').value=bf}
   const stat=w=>{const s=get(w.i);return!s?'not started':s[0]===KNOWN?'already known':(s[1]<=day()?'review today':`review ${inDays(s[1]-day())}`)+(s[3]?`, missed ${s[3]} time${s[3]===1?'':'s'}`:'')};
   const draw=()=>{const Q=$('q').value,F=$('bf').value;if(!mine){bq=Q;bf=F}const k=strip(Q.trim());
-    const a=(mine?saved():W).filter(w=>{const s=get(w.i),K=s&&s[0]===KNOWN;return(!k||strip(w.s+' '+w.e+' '+w.z).includes(k))&&(F==='all'||F==='on'&&s&&!K||F==='hard'&&s&&!K&&s[3]>1||F==='known'&&K||F==='no'&&!s)});
-    $('bn').textContent=a.length?`${a.length} word${a.length===1?'':'s'}${a.length>100?'. Showing the first 100, search to narrow down':''}`:'No words match';
-    $('bl').innerHTML=a.slice(0,100).map(w=>`<details data-i="${w.i}"><summary><span class="es" lang="es">${esc(w.s)}</span><span>${esc(line(w))}</span></summary></details>`).join('')};
+    const a=(dayOf?dayOf.map(x=>x[0]):mine?listOf(mine):W).filter(w=>{const s=get(w.i),K=s&&s[0]===KNOWN;return(!k||strip(w.s+' '+w.e+' '+w.z).includes(k))&&(F==='all'||F==='on'&&s&&!K||F==='hard'&&s&&!K&&s[3]>1||F==='known'&&K||F==='no'&&!s)});
+    $('bn').textContent=a.length?`${a.length} word${a.length===1?'':'s'}${a.length>100&&!dayOf?'. Showing the first 100, search to narrow down':''}`:'No words match';
+    const tag=new Map(dayOf||[]),row=(w,t)=>`<details data-i="${w.i}"><summary><span class="es" lang="es">${esc(w.s)}</span><span>${esc(line(w))}</span>${t?`<small>${t}</small>`:''}</summary></details>`;
+    $('bl').innerHTML=dayOf?[['To work on',[3,2,1]],['Got it',[4]],['Already known, skipped',[5]]].map(([t,cs])=>{const g=a.filter(w=>cs.includes(tag.get(w)));return g.length?`<h2>${t} (${g.length})</h2>`+g.map(w=>row(w,cs.length>1?ANS[tag.get(w)]:'')).join(''):''}).join(''):a.slice(0,100).map(w=>row(w)).join('')};
   $('bl').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset?.i||!d.open||d.querySelector('.body'))return;const w=by[d.dataset.i];warm(w);
     const fill=()=>{d.querySelector('.body')?.remove();const s=get(w.i),K=s&&s[0]===KNOWN;d.insertAdjacentHTML('beforeend',`<div class="body">${mean(w)}<p class="tag">${T[w.t]}, ${stat(w)}</p><div style="display:flex;justify-content:center;gap:12px">${star(w)}${spk(aloud(w),'Listen to the word')}</div>${body(w)}<button class="line m">${K?'Study this word again':'Mark as known'}</button></div>`);
-      d.querySelector('.m').onclick=()=>{save({w:{[w.i]:K?null:[KNOWN,0,0,0,0]}});fill()}};fill()},true);
+      d.querySelector('.m').onclick=()=>{save({w:{[w.i]:K?null:[KNOWN,0,s?.[2]||0,0,0]}});fill()}};fill()},true);
   $('q').oninput=$('bf').onchange=draw;draw();
 }
 function settings(){
   show('set','Settings');const sel=(k,o)=>`<select id="s-${k}">${o.map(([v,t])=>`<option value="${v}"${String(set(k))===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
-  A.innerHTML=`<label class="f">New words a day${sel('perDay',[0,5,10,15,20,30,40,50].map(n=>[n,n||'Reviews only']))}</label><label class="f">Meanings${sel('lang',[['en','English'],['both','English and Chinese'],['zh','Chinese']])}</label><label class="f">Most reviews a day${sel('cap',[50,100,200,500].map(n=>[n,n]))}</label><label class="f">Voice<select id="s-pick" style="min-width:0;max-width:65%"></select></label><label class="f">Device voice accent${sel('voice',[['es-ES','Spain'],['es-MX','Latin America']])}</label><label class="f">Speaking speed${sel('rate',[[1,'Normal'],[.7,'Slow']])}</label><label class="f">Say words aloud automatically<input type="checkbox" id="s-auto"${set('auto')?' checked':''}></label><p>${spk(TRY,'Test the voice')} Test the voice</p><label class="f">Ask vosotros forms in dictation (used in Spain)<input type="checkbox" id="s-vos"${set('vos')?' checked':''}></label><p class="note">Changes save right away. If you miss a few days, reviews over the daily limit move to the days after.</p><h2>When words come back</h2><p>Each time you choose Got it, the word waits longer: 1, 3, 7, 16, 35, then 90 days. Unsure halves the wait. Forgot brings it back the same day and restarts from 1 day.</p><p class="note">Word order comes from film and TV subtitles (<a href="https://github.com/hermitdave/FrequencyWords" style="color:inherit">FrequencyWords</a>, <a href="https://github.com/doozan/spanish_data" style="color:inherit">spanish_data</a>, CC BY-SA). Meanings, usage notes and examples were written by Claude and may contain a few mistakes. The recorded voice is computer generated, with a <a href="https://github.com/rhasspy/piper" style="color:inherit">Piper</a> voice built from the <a href="https://datashare.ed.ac.uk/handle/10283/574" style="color:inherit">Sharvard Corpus</a> (CC BY 3.0).</p>`;
-  for(const k of['perDay','lang','cap','voice','rate'])$('s-'+k).onchange=e=>save({s:{[k]:['lang','voice'].includes(k)?e.target.value:+e.target.value}});fillVoices();$('s-pick').onchange=e=>{pick=e.target.value;try{localStorage.setItem('es-voice-2',pick)}catch{}fillVoices();speak(TRY)};$('s-voice').addEventListener('change',()=>{pick='auto';try{localStorage.setItem('es-voice-2',pick)}catch{}fillVoices()});$('s-auto').onchange=e=>save({s:{auto:e.target.checked}});$('s-vos').onchange=e=>save({s:{vos:e.target.checked}});backupUI();
+  A.innerHTML=`<label class="f">New words a day${sel('perDay',[0,5,10,15,20,30,40,50].map(n=>[n,n||'Reviews only']))}</label><label class="f">Meanings${sel('lang',[['en','English'],['both','English and Chinese'],['zh','Chinese']])}</label><label class="f">Most reviews a day${sel('cap',[50,100,200,500].map(n=>[n,n]))}</label><label class="f">Word color${sel('color',[['white','White (black on light)'],['blue','Blue'],['teal','Teal'],['purple','Purple'],['gold','Gold']])}</label><label class="f">Voice<select id="s-pick" style="min-width:0;max-width:65%"></select></label><label class="f">Device voice accent${sel('voice',[['es-ES','Spain'],['es-MX','Latin America']])}</label><label class="f">Speaking speed${sel('rate',[[1,'Normal'],[.7,'Slow']])}</label><label class="f">Say words aloud automatically<input type="checkbox" id="s-auto"${set('auto')?' checked':''}></label><p>${spk(TRY,'Test the voice')} Test the voice</p><label class="f">Ask vosotros forms in dictation (used in Spain)<input type="checkbox" id="s-vos"${set('vos')?' checked':''}></label><p class="note">Changes save right away. If you miss a few days, reviews over the daily limit move to the days after.</p><h2>When words come back</h2><p>Each time you choose Got it, the word waits longer: 1, 3, 7, 16, 35, then 90 days. Unsure halves the wait. Forgot brings it back the same day and restarts from 1 day.</p><p class="note">Word order comes from film and TV subtitles (<a href="https://github.com/hermitdave/FrequencyWords" style="color:inherit">FrequencyWords</a>, <a href="https://github.com/doozan/spanish_data" style="color:inherit">spanish_data</a>, CC BY-SA). Meanings, usage notes and examples were written by Claude and may contain a few mistakes. The recorded voice is computer generated, with a <a href="https://github.com/rhasspy/piper" style="color:inherit">Piper</a> voice built from the <a href="https://datashare.ed.ac.uk/handle/10283/574" style="color:inherit">Sharvard Corpus</a> (CC BY 3.0).</p>`;
+  for(const k of['perDay','lang','cap','voice','rate','color'])$('s-'+k).onchange=e=>{save({s:{[k]:['lang','voice','color'].includes(k)?e.target.value:+e.target.value}});paint()};fillVoices();$('s-pick').onchange=e=>{pick=e.target.value;try{localStorage.setItem('es-voice-2',pick)}catch{}fillVoices();speak(TRY)};$('s-voice').addEventListener('change',()=>{pick='auto';try{localStorage.setItem('es-voice-2',pick)}catch{}fillVoices()});$('s-auto').onchange=e=>save({s:{auto:e.target.checked}});$('s-vos').onchange=e=>save({s:{vos:e.target.checked}});backupUI();
 }
 function backupUI(){
   A.insertAdjacentHTML('afterbegin',`<h2>Backup</h2><p>Your progress lives only on this device. Deleting the app or clearing website data in the phone’s settings erases it, so save a backup now and then.</p><div class="row"><button id="bk">Save backup</button><button class="line" id="cp">Copy backup</button><button class="line" id="rs">Restore</button></div><p class="msg" id="bm" role="status"></p><div id="rb" hidden><label for="file">Choose a backup file</label><p><input type="file" id="file" accept=".json,application/json,text/plain"></p><label for="paste">Or paste a copied backup</label><textarea id="paste" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea><button class="line" id="use">Check this backup</button><div id="cf"></div></div><h2>Study</h2>`);
