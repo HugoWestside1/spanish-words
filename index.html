@@ -160,11 +160,41 @@ function forms(w,open){
   return `<details${open?' open':''}><summary>${w.l==='v'?'Present tense':w.l==='n'?'Singular and plural':w.l==='g'?'Masculine and feminine':'Gender and plural forms'}${w.h?'<span class="irr">Irregular</span>':''}</summary><div lang="es" class="forms${w.f.some(f=>f.length>11)?' long':''}">${w.f.map((f,k)=>`<div><small>${LAB[w.l][k]}</small><button type="button" class="fm" data-say="${esc(f)}" aria-label="Listen to ${esc(f)}"><span class="es${h.has(k)?' h':''}">${esc(f)}</span>${ICON}</button></div>`).join('')}</div><div class="say">${spk(formsAloud(w),'Listen to all forms')}<span class="note">Hear all forms</span></div>${w.h?'<p class="note">Underlined forms are irregular.</p>':''}</details>`;
 }
 const body=(w,open)=>forms(w,open)+(w.u?`<div class="sec"><h3>Usage</h3>${w.u.split(' / ').map(u=>`<p>${esc(u)}</p>`).join('')}</div>`:'')+(w.x?`<div class="sec"><h3>Examples</h3>${w.x.map(([a,b])=>`<div class="ex"><p><span class="es" lang="es">${esc(a)}</span>${esc(b)}</p>${spk(a,'Listen to the example')}</div>`).join('')}</div>`:'<p class="note">Usage and examples for this word are still being added.</p>');
-/* ---------- pronunciation: the device's own Spanish voice, so it also works offline ---------- */
+/* ---------- pronunciation ----------
+   Recorded clips come first. a/index.json lists the clips of each pack in order as [text, bytes]; a pack is those mp3 clips back to back.
+   The device's own voice is the fallback, and can be chosen in Settings. */
+let clips=null;const packs=new Map(),player=new Audio();let clipUrl='',actx=null;
+const packFile=n=>`a/${String(n).padStart(2,'0')}.mp3`;
+async function loadClips(){
+  try{const r=await fetch('a/index.json');if(!r.ok)return;const d=await r.json(),m=new Map();
+    d.p.forEach((list,n)=>{let at=0;for(const [t,len] of list){m.set(t,[n,at,len]);at+=len}});clips=m;clips.v=d.v;clips.n=d.p.length;if(view==='set')fillVoices();return d}catch{}
+}
+function pack(n){ // resolves to an ArrayBuffer; .buf is set once loaded so that a tap can play at once
+  let e=packs.get(n);if(!e){e=fetch(packFile(n)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});packs.set(n,e);e.then(b=>{e.buf=b},()=>packs.delete(n));
+    if(packs.size>10)packs.delete(packs.keys().next().value)}
+  return e;
+}
+// One clip, or for a list such as "yo soy, tú eres" the clip of each form with a pause between.
+function partsOf(t){
+  if(!clips)return null;if(clips.has(t))return[t];
+  const a=t.split(', ').map(x=>clips.has(x)?x:x.replace(/^(yo|tú|él|nosotros|vosotros|ellos) /,''));
+  return a.every(x=>clips.has(x))?a.flatMap((x,i)=>i?['_',x]:[x]):null;
+}
+const warm=w=>{if(!clips||pick)return;for(const t of[aloud(w),...(w.f||[]),...w.x.map(x=>x[0])])if(clips.has(t))pack(clips.get(t)[0]).catch(()=>{})};
+function playClips(parts,n,off,fail){
+  const need=[...new Set(parts.map(t=>clips.get(t)[0]))].map(pack);
+  const run=()=>{
+    if(n!==spoken)return;const bits=parts.map(t=>{const [k,at,len]=clips.get(t);return new Uint8Array(packs.get(k).buf,at,len)}),blob=new Blob(bits,{type:'audio/mpeg'});
+    if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=URL.createObjectURL(blob);player.src=clipUrl;player.playbackRate=player.defaultPlaybackRate=set('rate');player.onended=off;
+    player.play().catch(async e=>{if(n!==spoken||e.name==='AbortError')return;if(e.name==='NotAllowedError')return off();
+      try{actx??=new AudioContext();await actx.resume();const b=await actx.decodeAudioData(await blob.arrayBuffer());if(n!==spoken)return;const src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.onended=off;actx.src=src;src.start()}catch{if(n===spoken)fail()}});
+  };
+  need.every(e=>e.buf)?run():Promise.all(need).then(run,()=>{if(n===spoken)fail()});
+}
 const S=self.speechSynthesis;let voices=[],utt=null,spoken=0,cloud=null,toastT=0;
 const loadVoices=()=>{try{voices=S?S.getVoices():[]}catch{}};loadVoices();S?.addEventListener?.('voiceschanged',()=>{loadVoices();if(view==='set')fillVoices()});
 // The chosen voice belongs to this device: other devices have other voices.
-let pick='';try{pick=localStorage.getItem('es-voice')||''}catch{}
+let pick='';try{pick=localStorage.getItem('es-voice-2')||''}catch{}
 const CLOUD='cloud:1';
 const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true},6000)};
 const ODD=/eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i; // novelty voices on Apple devices
@@ -176,7 +206,11 @@ function voice(){
 }
 const lit=b=>{document.querySelectorAll('.on[data-say]').forEach(x=>x.classList.remove('on'));b?.classList.add('on')};
 function speak(text,b){
-  const n=++spoken,off=()=>{if(n===spoken)lit()};loadVoices();const v=voice();
+  hush();const n=++spoken,off=()=>{if(n===spoken)lit()},parts=pick?null:partsOf(text);
+  if(parts){lit(b);playClips(parts,n,off,()=>deviceSpeak(text,b,n,off))}else deviceSpeak(text,b,n,off);
+}
+function deviceSpeak(text,b,n,off){
+  loadVoices();const v=voice();
   if(!(pick===CLOUD&&cloud&&navigator.onLine)&&S&&(v||!voices.length)){
     const go=()=>{if(n!==spoken)return;utt=new SpeechSynthesisUtterance(text);utt.lang=v?v.lang:set('voice');if(v)utt.voice=v;utt.rate=set('rate');utt.onend=off;
       utt.onerror=e=>{off();if(!['canceled','interrupted','not-allowed'].includes(e.error))toast('The Spanish voice could not play. Try again in a moment.')};S.speak(utt)};
@@ -187,10 +221,11 @@ function speak(text,b){
 }
 function fillVoices(){
   const e=$('s-pick');if(!e)return;const now=voice(),a=voices.filter(v=>/^es\b/i.test(v.lang));
-  e.innerHTML=`<option value="">Automatic${now&&!pick?` (${esc(now.name)})`:''}</option>`+a.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}${v.localService?'':', needs internet'}</option>`).join('');
+  e.innerHTML=`<option value="">${clips?'Recorded voice (Spain)':'Automatic'}</option>${clips?`<option value="auto">Device voice${now&&pick==='auto'?` (${esc(now.name)})`:''}</option>`:''}`+a.map(v=>`<option value="${esc(v.voiceURI)}">${esc(v.name)}${v.localService?'':', needs internet'}</option>`).join('');
   e.value=pick;if(e.selectedIndex<0)e.value='';
 }
-const hush=()=>{spoken++;S?.cancel();cloud?.stop?.();lit()};
+const TRY='¿Qué quieres hacer mañana?';
+const hush=()=>{spoken++;player.pause();try{actx?.src?.stop()}catch{}S?.cancel();cloud?.stop?.();lit()};
 const ICON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>`;
 const spk=(t,l='Listen')=>`<button type="button" class="spk" data-say="${esc(t)}" aria-label="${esc(l)}">${ICON}</button>`;
 const aloud=w=>w.s.replace(/ \/ /g,', ');
@@ -214,7 +249,7 @@ function home(){
   $('plan').innerHTML=[[d,'to review',!d],[n,'new',!n],[q?'✓':20,q?'quiz done':'quiz questions',q]].map(([a,b,c])=>`<li${c?' class="done"':''}><b>${a}</b>${b}</li>`).join('');
   $('go').disabled=false;$('go').textContent=all?(p?(q?'Quiz today’s words again':'Start the quiz'):'Come back tomorrow'):L.n||L.r?'Continue':'Start today’s words';if(all&&!p)$('go').disabled=true;
   const t=day(),wk=[...Array(7)].map((_,k)=>W.filter(w=>{const s=get(w.i);return s&&s[0]!==KNOWN&&(k?s[1]===t+k:s[1]<=t)}).length),mx=Math.max(1,...wk);
-  A.innerHTML=(phone&&!standalone()?`<p class="tip">${offline?'Ready for offline use. ':''}Add this page to your Home Screen before you start: tap Share, then Add to Home Screen. Progress made here in the browser does not carry over.</p>`:'')+`<h2>Overall progress</h2><div class="bar"><i style="width:${seen.length/W.length*100}%"></i></div><p>${seen.length-kn} studied, ${kn} already known, ${W.length-seen.length} to go.${sk?` ${sk}-day streak.`:''}</p>
+  A.innerHTML=(phone&&!standalone()?`<p class="tip">${offline?'Ready for offline use. ':''}Add this page to your Home Screen before you start: tap Share, then Add to Home Screen. Then open it once on Wi-Fi so it can download the sounds. Progress made here in the browser does not carry over.</p>`:'')+`<p class="tip" id="snd" role="status"${snd?'':' hidden'}>${snd}</p><h2>Overall progress</h2><div class="bar"><i style="width:${seen.length/W.length*100}%"></i></div><p>${seen.length-kn} studied, ${kn} already known, ${W.length-seen.length} to go.${sk?` ${sk}-day streak.`:''}</p>
   <div class="menu"><button class="line" id="mine">My words (${saved().length})</button><button class="line" id="dict"${seen.length-kn?'':' disabled'}>Dictation</button><button class="line" id="book">All 2000 words</button><button class="line" id="set">Settings</button></div>${seen.length-kn?'':'<p class="note">Dictation opens once you have studied a few words.</p>'}
   <h2>Reviews in the next 7 days</h2><div class="week">${wk.map((n,k)=>`<div>${n}<i style="height:${n/mx*70}%"></i>${k?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(Date.now()+k*864e5).getDay()]:'Today'}</div>`).join('')}</div>`;
   $('dict').onclick=()=>{const a=W.filter(w=>{const s=get(w.i);return s&&s[0]!==KNOWN}).map(w=>w.i);test(mix(a).sort((x,y)=>get(y)[3]-get(x)[3]+Math.random()*2-1).slice(0,20).map(i=>spell(by[i])),false,'Dictation')};
@@ -235,6 +270,7 @@ function card(){
   const can=h&&!ses.hist.slice(ses.at+1).some(x=>x.i===h.i);
   show('study',h?'Previous word':`${ses.mine?'My words':isNew?'New word':'Review'}, ${ses.q.length} left`);
   A.innerHTML=`<div class="bar"><i style="width:${(1-ses.q.length/Math.max(ses.n,ses.q.length))*100}%"></i></div><div class="top">${back?'<button class="prev" id="prev">‹ Previous word</button>':'<span></span>'}${star(w)}</div><div class="card"><div class="grow"><p class="big es" lang="es">${esc(w.s)}</p><p class="tag">${T[w.t]}, no. ${w.i} by frequency</p>${spk(aloud(w),'Listen to the word')}</div><div id="back"></div></div><div id="act"></div>`;
+  warm(w);if(ses.q[1])warm(by[ses.q[1]]);
   if(back)$('prev').onclick=()=>{ses.at=(h?ses.at:ses.hist.length)-1;card()};
   const buttons=()=>{const p=g=>h?` aria-pressed="${h.g===g}"`:'';
     return ses.mine?`<div class="grade two"><button class="bad" data-g="0"${p(0)}>Again<small>later in this round</small></button><button data-g="2"${p(2)}>Got it</button></div>`
@@ -302,7 +338,7 @@ function check(w,v){ // → ok | accent | article | other | bad
 }
 function ask(){
   if(!ses.q.length)return result();
-  const q=ses.q[0],w=q.w,again=q.again;show('test',`${ses.name}, ${ses.q.length} left`);
+  const q=ses.q[0],w=q.w,again=q.again;warm(w);show('test',`${ses.name}, ${ses.q.length} left`);
   const bar=`<div class="bar"><i style="width:${(1-ses.q.length/ses.n)*100}%"></i></div>`,c=(t,m)=>`${bar}<div class="card" style="min-height:190px"><p class="tag">${again?'Once more: ':''}${t}</p><div class="grow">${m}</div></div>`;
   const big=s=>`<p class="big es" lang="es">${esc(s)}</p>`;
   if(q.k==='art'||q.k==='mean'||q.k==='word'){
@@ -351,15 +387,15 @@ function book(mine){
     const a=(mine?saved():W).filter(w=>{const s=get(w.i),K=s&&s[0]===KNOWN;return(!k||strip(w.s+' '+w.e+' '+w.z).includes(k))&&(F==='all'||F==='on'&&s&&!K||F==='hard'&&s&&!K&&s[3]>1||F==='known'&&K||F==='no'&&!s)});
     $('bn').textContent=a.length?`${a.length} word${a.length===1?'':'s'}${a.length>100?'. Showing the first 100, search to narrow down':''}`:'No words match';
     $('bl').innerHTML=a.slice(0,100).map(w=>`<details data-i="${w.i}"><summary><span class="es" lang="es">${esc(w.s)}</span><span>${esc(line(w))}</span></summary></details>`).join('')};
-  $('bl').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset?.i||!d.open||d.querySelector('.body'))return;const w=by[d.dataset.i];
+  $('bl').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset?.i||!d.open||d.querySelector('.body'))return;const w=by[d.dataset.i];warm(w);
     const fill=()=>{d.querySelector('.body')?.remove();const s=get(w.i),K=s&&s[0]===KNOWN;d.insertAdjacentHTML('beforeend',`<div class="body">${mean(w)}<p class="tag">${T[w.t]}, ${stat(w)}</p><div style="display:flex;justify-content:center;gap:12px">${star(w)}${spk(aloud(w),'Listen to the word')}</div>${body(w)}<button class="line m">${K?'Study this word again':'Mark as known'}</button></div>`);
       d.querySelector('.m').onclick=()=>{save({w:{[w.i]:K?null:[KNOWN,0,0,0,0]}});fill()}};fill()},true);
   $('q').oninput=$('bf').onchange=draw;draw();
 }
 function settings(){
   show('set','Settings');const sel=(k,o)=>`<select id="s-${k}">${o.map(([v,t])=>`<option value="${v}"${String(set(k))===String(v)?' selected':''}>${t}</option>`).join('')}</select>`;
-  A.innerHTML=`<label class="f">New words a day${sel('perDay',[0,5,10,15,20,30,40,50].map(n=>[n,n||'Reviews only']))}</label><label class="f">Meanings${sel('lang',[['en','English'],['both','English and Chinese'],['zh','Chinese']])}</label><label class="f">Most reviews a day${sel('cap',[50,100,200,500].map(n=>[n,n]))}</label><label class="f">Accent${sel('voice',[['es-ES','Spain'],['es-MX','Latin America']])}</label><label class="f">Voice<select id="s-pick" style="min-width:0;max-width:65%"></select></label><label class="f">Speaking speed${sel('rate',[[1,'Normal'],[.7,'Slow']])}</label><label class="f">Say words aloud automatically<input type="checkbox" id="s-auto"${set('auto')?' checked':''}></label><p>${spk('Hola, ¿qué tal?','Test the voice')} Test the voice</p><label class="f">Ask vosotros forms in dictation (used in Spain)<input type="checkbox" id="s-vos"${set('vos')?' checked':''}></label><p class="note">Changes save right away. If you miss a few days, reviews over the daily limit move to the days after.</p><h2>When words come back</h2><p>Each time you choose Got it, the word waits longer: 1, 3, 7, 16, 35, then 90 days. Unsure halves the wait. Forgot brings it back the same day and restarts from 1 day.</p><p class="note">Word order comes from film and TV subtitles (<a href="https://github.com/hermitdave/FrequencyWords" style="color:inherit">FrequencyWords</a>, <a href="https://github.com/doozan/spanish_data" style="color:inherit">spanish_data</a>, CC BY-SA). Meanings, usage notes and examples were written by Claude and may contain a few mistakes.</p>`;
-  for(const k of['perDay','lang','cap','voice','rate'])$('s-'+k).onchange=e=>save({s:{[k]:['lang','voice'].includes(k)?e.target.value:+e.target.value}});fillVoices();$('s-pick').onchange=e=>{pick=e.target.value;try{localStorage.setItem('es-voice',pick)}catch{}fillVoices();speak('Hola, ¿qué tal? Hoy vamos a aprender español.')};$('s-voice').addEventListener('change',()=>{pick='';try{localStorage.removeItem('es-voice')}catch{}fillVoices()});$('s-auto').onchange=e=>save({s:{auto:e.target.checked}});$('s-vos').onchange=e=>save({s:{vos:e.target.checked}});backupUI();
+  A.innerHTML=`<label class="f">New words a day${sel('perDay',[0,5,10,15,20,30,40,50].map(n=>[n,n||'Reviews only']))}</label><label class="f">Meanings${sel('lang',[['en','English'],['both','English and Chinese'],['zh','Chinese']])}</label><label class="f">Most reviews a day${sel('cap',[50,100,200,500].map(n=>[n,n]))}</label><label class="f">Voice<select id="s-pick" style="min-width:0;max-width:65%"></select></label><label class="f">Device voice accent${sel('voice',[['es-ES','Spain'],['es-MX','Latin America']])}</label><label class="f">Speaking speed${sel('rate',[[1,'Normal'],[.7,'Slow']])}</label><label class="f">Say words aloud automatically<input type="checkbox" id="s-auto"${set('auto')?' checked':''}></label><p>${spk(TRY,'Test the voice')} Test the voice</p><label class="f">Ask vosotros forms in dictation (used in Spain)<input type="checkbox" id="s-vos"${set('vos')?' checked':''}></label><p class="note">Changes save right away. If you miss a few days, reviews over the daily limit move to the days after.</p><h2>When words come back</h2><p>Each time you choose Got it, the word waits longer: 1, 3, 7, 16, 35, then 90 days. Unsure halves the wait. Forgot brings it back the same day and restarts from 1 day.</p><p class="note">Word order comes from film and TV subtitles (<a href="https://github.com/hermitdave/FrequencyWords" style="color:inherit">FrequencyWords</a>, <a href="https://github.com/doozan/spanish_data" style="color:inherit">spanish_data</a>, CC BY-SA). Meanings, usage notes and examples were written by Claude and may contain a few mistakes. The recorded voice is computer generated, with a <a href="https://github.com/rhasspy/piper" style="color:inherit">Piper</a> voice built from the <a href="https://datashare.ed.ac.uk/handle/10283/574" style="color:inherit">Sharvard Corpus</a> (CC BY 3.0).</p>`;
+  for(const k of['perDay','lang','cap','voice','rate'])$('s-'+k).onchange=e=>save({s:{[k]:['lang','voice'].includes(k)?e.target.value:+e.target.value}});fillVoices();$('s-pick').onchange=e=>{pick=e.target.value;try{localStorage.setItem('es-voice-2',pick)}catch{}fillVoices();speak(TRY)};$('s-voice').addEventListener('change',()=>{pick='auto';try{localStorage.setItem('es-voice-2',pick)}catch{}fillVoices()});$('s-auto').onchange=e=>save({s:{auto:e.target.checked}});$('s-vos').onchange=e=>save({s:{vos:e.target.checked}});backupUI();
 }
 function backupUI(){
   A.insertAdjacentHTML('afterbegin',`<h2>Backup</h2><p>Your progress lives only on this device. Deleting the app or clearing website data in the phone’s settings erases it, so save a backup now and then.</p><div class="row"><button id="bk">Save backup</button><button class="line" id="cp">Copy backup</button><button class="line" id="rs">Restore</button></div><p class="msg" id="bm" role="status"></p><div id="rb" hidden><label for="file">Choose a backup file</label><p><input type="file" id="file" accept=".json,application/json,text/plain"></p><label for="paste">Or paste a copied backup</label><textarea id="paste" autocapitalize="none" autocorrect="off" spellcheck="false"></textarea><button class="line" id="use">Check this backup</button><div id="cf"></div></div><h2>Study</h2>`);
@@ -374,11 +410,25 @@ function backupUI(){
   $('file').onchange=async e=>{const f=e.target.files[0];if(f)offer(await f.text())};
   $('use').onclick=()=>offer($('paste').value);
 }
+/* ---------- sounds on the device: kept in their own cache, so an app update does not download them again ---------- */
+let snd='';
+async function keepSounds(){
+  // On a phone the Home Screen app has its own storage, so nothing is downloaded in the browser tab.
+  if(!clips||!self.caches||phone&&!standalone())return;
+  const name='es-audio-'+clips.v,note=t=>{snd=t;const e=$('snd');if(e){e.textContent=t;e.hidden=!t}};
+  try{const c=await caches.open(name),have=new Set((await c.keys()).map(r=>new URL(r.url).pathname.split('/').pop()));let k=have.size;
+    for(let n=0;n<clips.n;n++){const f=packFile(n);if(have.has(f.slice(2)))continue;
+      note(`Downloading sounds for offline use, ${k} of ${clips.n}. Keep the app open.`);
+      const r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw 0;await c.put(f,r);k++}
+    for(const x of await caches.keys())if(x.startsWith('es-audio-')&&x!==name)await caches.delete(x);note('')
+  }catch{note('Sounds are not fully downloaded yet. Open the app with internet to finish.')}
+}
+addEventListener('online',()=>{if(snd)keepSounds()});
 /* ---------- start ---------- */
 const go=async()=>{
   navigator.storage?.persist?.().catch(()=>{});
   try{const r=await fetch('words.json');if(!r.ok)throw 0;W=await r.json()}catch{$('h').textContent='The words did not load';$('load').textContent='Check your connection, then open this page again.';return}
-  W.forEach(w=>by[w.i]=w);ready=true;home();store();
+  W.forEach(w=>by[w.i]=w);ready=true;home();store();loadClips().then(keepSounds);
 };
 go();
 // A phone app stays open for days: refresh the home screen when it comes back.
